@@ -1,0 +1,6 @@
+{
+  "project_name": "Example review",
+  "eligibility_criteria": "Configure your protocol",
+  "api_queries": {"PubMed": "", "Europe PMC": "", "Scopus": "", "Embase": "", "Web of Science": ""},
+  "credentials": "Use local UI, never store keys here"
+}

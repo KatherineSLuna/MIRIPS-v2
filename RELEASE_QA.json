@@ -1,0 +1,161 @@
+{
+  "software_version": "2.1.2",
+  "date": "2026-12-01",
+  "checks_status": "PASS",
+  "normal_startup": "Welcome; no project opened; legacy demo environment ignored",
+  "demonstration": "Explicit project-local marker; no online search/retrieval; separate DB; marked imports rejected before copying",
+  "generic_exports": "Project-only data; scoring function verified not called",
+  "tests": {
+    "local": {
+      "run": 174,
+      "passed": 173,
+      "skipped": 1,
+      "failures": 0
+    },
+    "public": {
+      "run": 174,
+      "passed": 157,
+      "skipped": 17,
+      "failures": 0
+    }
+  },
+  "test_details": {
+    "local_clean_release": {
+      "label": "local_clean_release",
+      "tests_run": 161,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "unexpected_successes": 0,
+      "expected_failures": 0,
+      "successful": true,
+      "failed_test_ids": [],
+      "skip_reasons": [
+        [
+          "test_credentials_round_trip_encrypted (test_credential_store.CredentialStoreTests.test_credentials_round_trip_encrypted)",
+          "Windows DPAPI is required"
+        ]
+      ]
+    },
+    "local_clean_pages": {
+      "label": "local_clean_pages",
+      "tests_run": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "unexpected_successes": 0,
+      "expected_failures": 0,
+      "successful": true,
+      "failed_test_ids": [],
+      "skip_reasons": []
+    },
+    "public_clean_release": {
+      "label": "public_clean_release",
+      "tests_run": 161,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 17,
+      "unexpected_successes": 0,
+      "expected_failures": 0,
+      "successful": true,
+      "failed_test_ids": [],
+      "skip_reasons": [
+        [
+          "test_all_30_originals_reproduced_without_source_changes (test_analysis.FullAnalysisTests.test_all_30_originals_reproduced_without_source_changes)",
+          "Local research assets are not distributed in Git"
+        ],
+        [
+          "test_changes_make_cache_stale_and_block_zip (test_analysis.FullAnalysisTests.test_changes_make_cache_stale_and_block_zip)",
+          "Local research assets are not distributed in Git"
+        ],
+        [
+          "test_concurrent_change_does_not_publish_a_result (test_analysis.FullAnalysisTests.test_concurrent_change_does_not_publish_a_result)",
+          "Local research assets are not distributed in Git"
+        ],
+        [
+          "test_included_but_unextracted_blocks_updated_not_original (test_analysis.FullAnalysisTests.test_included_but_unextracted_blocks_updated_not_original)",
+          "Local research assets are not distributed in Git"
+        ],
+        [
+          "test_new_evidence_changes_results_and_keeps_original (test_analysis.FullAnalysisTests.test_new_evidence_changes_results_and_keeps_original)",
+          "Local research assets are not distributed in Git"
+        ],
+        [
+          "test_new_mirna_without_hc_and_missing_data_are_explicit (test_analysis.FullAnalysisTests.test_new_mirna_without_hc_and_missing_data_are_explicit)",
+          "Local research assets are not distributed in Git"
+        ],
+        [
+          "test_tampered_result_is_not_exported (test_analysis.FullAnalysisTests.test_tampered_result_is_not_exported)",
+          "Local research assets are not distributed in Git"
+        ],
+        [
+          "test_archived_article_is_not_in_new_score_but_stays_auditable (test_audit.AuditTests.test_archived_article_is_not_in_new_score_but_stays_auditable)",
+          "Optional private legacy scoring assets are not distributed"
+        ],
+        [
+          "test_backup_restores_document_and_database_in_another_folder (test_audit.AuditTests.test_backup_restores_document_and_database_in_another_folder)",
+          "Optional private legacy scoring assets are not distributed"
+        ],
+        [
+          "test_confirmed_extension_preserves_original_and_recalculates (test_audit.AuditTests.test_confirmed_extension_preserves_original_and_recalculates)",
+          "Optional private legacy scoring assets are not distributed"
+        ],
+        [
+          "test_duplicate_cohort_and_invalid_measurements_block_confirmation (test_audit.AuditTests.test_duplicate_cohort_and_invalid_measurements_block_confirmation)",
+          "Optional private legacy scoring assets are not distributed"
+        ],
+        [
+          "test_missing_or_changed_file_blocks_score (test_audit.AuditTests.test_missing_or_changed_file_blocks_score)",
+          "Optional private legacy scoring assets are not distributed"
+        ],
+        [
+          "test_pending_and_draft_extraction_blocks_updated_score (test_audit.AuditTests.test_pending_and_draft_extraction_blocks_updated_score)",
+          "Optional private legacy scoring assets are not distributed"
+        ],
+        [
+          "test_whole_article_completion_is_explicit (test_audit.AuditTests.test_whole_article_completion_is_explicit)",
+          "Optional private legacy scoring assets are not distributed"
+        ],
+        [
+          "test_credentials_round_trip_encrypted (test_credential_store.CredentialStoreTests.test_credentials_round_trip_encrypted)",
+          "Windows DPAPI is required"
+        ],
+        [
+          "test_all_pages_and_evidence_window_build (test_ui_lifecycle.UIAuditTests.test_all_pages_and_evidence_window_build)",
+          "Optional private legacy extraction reference is not distributed"
+        ],
+        [
+          "test_results_calculation_survives_navigation_and_renders (test_ui_lifecycle.UIAuditTests.test_results_calculation_survives_navigation_and_renders)",
+          "Optional private legacy scoring assets are not distributed"
+        ]
+      ]
+    },
+    "public_clean_pages": {
+      "label": "public_clean_pages",
+      "tests_run": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "unexpected_successes": 0,
+      "expected_failures": 0,
+      "successful": true,
+      "failed_test_ids": [],
+      "skip_reasons": []
+    }
+  },
+  "local_skip": "1 Windows DPAPI test",
+  "public_skips": "16 optional private-reference tests + 1 Windows DPAPI test on macOS",
+  "engine_and_assets_files_checked": 66,
+  "engine_and_assets_differences": [],
+  "original_source_files_checked": 178,
+  "original_source_differences": [],
+  "publication_source_drift": [],
+  "forbidden_data_files": [],
+  "secret_scan_candidates": [],
+  "scan_limit": "Heuristic scan of the exact code-only tree; not a universal guarantee",
+  "private_git_history_included": false,
+  "private_assets_included": false,
+  "scientific_boundary": "No official scoring, ranking, PRISMA, QUADAS-3, human events or frozen research data changed",
+  "publication_status": "NOT_PUBLISHED_REPOSITORY_CREATION_BLOCKED",
+  "remote_blocker": "Connected GitHub creation action unavailable; destination returns 404; native browser control failed. No remote write occurred."
+}

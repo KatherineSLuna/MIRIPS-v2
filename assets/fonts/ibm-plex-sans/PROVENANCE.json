@@ -1,0 +1,39 @@
+{
+  "license": "SIL Open Font License 1.1",
+  "weights": [
+    400,
+    500,
+    600
+  ],
+  "retrieved_on": "2026-11-30",
+  "files": [
+    {
+      "file": "IBMPlexSans-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Regular.ttf",
+      "bytes": 207768,
+      "sha256": "b47ebd72b5ce53b60f909033ff84d6fc12358cc147e2981f8c321ad3f36246b6",
+      "modified": false
+    },
+    {
+      "file": "IBMPlexSans-Medium.ttf",
+      "source": "https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Medium.ttf",
+      "bytes": 209592,
+      "sha256": "a494d5a69fa094f7071a9ffbc98e86c85337d1a29f3fc1ff7c2e1c46161ddf27",
+      "modified": false
+    },
+    {
+      "file": "IBMPlexSans-SemiBold.ttf",
+      "source": "https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-SemiBold.ttf",
+      "bytes": 209768,
+      "sha256": "c51119b25f4a296da2b66edf3201b9aa1735091ed7efc1fca0313346f3851a4d",
+      "modified": false
+    },
+    {
+      "file": "LICENSE.txt",
+      "source": "https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/LICENSE.txt",
+      "bytes": 4456,
+      "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+      "modified": false
+    }
+  ]
+}
