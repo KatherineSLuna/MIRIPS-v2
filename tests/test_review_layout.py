@@ -48,7 +48,7 @@ try:
             assert initial == (table.winfo_width(), panel.winfo_width()), "Article changed pane widths"
         assert panel.title.winfo_height() < panel.winfo_height()
     assert not errors, errors
-    assert warning.call_count == 1, warning.call_count
+    assert warning.call_count == 0, warning.call_count
     print("MAPPED_LAYOUT_OK")
 finally:
     for callback in app.tk.call("after", "info"):

@@ -116,5 +116,3 @@ class ReviewNavigation:
         self._advance_review(stage, rid)
         if stage == "screening" and status == "INCLUDE":
             self._queue_fulltext(rid)
-        elif stage == "final" and status == "INCLUDE":
-            self._open_evidence(self.project.get_record(rid))

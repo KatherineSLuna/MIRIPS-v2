@@ -330,8 +330,6 @@ class ReviewProject(SelectionProject, CorpusProject):
                 (SCHEMA_VERSION,),
             )
             self._initialize_corpus(connection)
-            from .evidence import initialize
-            initialize(connection)
             self._initialize_selection(connection)
 
     @staticmethod
@@ -1458,7 +1456,7 @@ class ReviewProject(SelectionProject, CorpusProject):
         return destination
 
     def export_all(self, destination: Path) -> list[Path]:
-        from .evidence import export_evidence
+        from .legacy_storage import export_legacy_data
         if self.get_meta("screening_corpus_config"):
             from .historical_corpus import outside_repository
             outside_repository(destination / "export")
@@ -1536,11 +1534,11 @@ class ReviewProject(SelectionProject, CorpusProject):
             "MIRIPS export\nHistorical decisions are retained.\n"
             "Archived records and duplicate links remain traceable.\n"
             "Original file names are retained for compatibility.\n"
-            "Legacy results are not v1.4.6 or clinical validation.\n",
+            "Project records and decisions only; no biomarker scoring or prioritization.\n",
             encoding="utf-8",
         )
         files.append(readme)
-        files.extend(export_evidence(self, destination))
+        files.extend(export_legacy_data(self, destination))
         self.log("PROJECT_EXPORTED", str(destination))
         return files
 

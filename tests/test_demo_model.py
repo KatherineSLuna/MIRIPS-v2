@@ -9,9 +9,10 @@ class DemoModelTests(unittest.TestCase):
         self.assertEqual(9,len(validate_fixture()))
         self.assertTrue(all(validate_fixture().values()))
 
-    def test_six_requested_views_are_available(self):
-        self.assertEqual(6,len(set(VIEWS)))
-        for name in ('Screening Overview','Results','Exclusion reasons summary',
+    def test_five_selection_views_are_available_without_candidate_results(self):
+        self.assertEqual(5,len(set(VIEWS)))
+        self.assertNotIn('Results',VIEWS)
+        for name in ('Screening Overview','Exclusion reasons summary',
                      'Records by source','Screening progress by stage','Workflow summary'):
             self.assertIn(name,VIEWS)
 

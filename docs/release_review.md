@@ -1,25 +1,28 @@
-# Clean-start release verification
+# Screening-only verification scope
 
-Version 2.1.2 retains the approved IBM Plex Sans typography and slate palette.
-Normal startup opens the welcome screen, with no project loaded. Demonstration
-status is stored only on an explicitly created, separate fictional project.
-Legacy demonstration environment variables cannot activate it.
+Version 2.2.0 is exclusively a systematic-review search and selection application.
+The approved IBM Plex Sans typography, slate palette, clean startup and isolated
+optional demonstration are retained.
 
-Release checks cover clean startup, zero-record projects, reopening existing
-reviews, demo/research switching, exclusion reasons, isolated exports, restored
-demo markers, rejection of marked example imports, six demo chart views, font
-resolution and minimum/default window layouts. The engine remains unchanged.
+Checks cover provider payloads, imports, conservative deduplication, stable
+identifiers, required reasons, human screening, retrieval identity/cancellation,
+full-text reading, eligibility, project statistics, exports and backups.
+Fixtures are synthetic; no new bibliographic searches are made for these checks.
 
-The release tree excludes Git history, private assets, databases, article files,
-exports, credentials and local launch wrappers that opened preloaded projects.
-Only code, public documentation/licences, fonts and synthetic test code are
-published. Existing local repositories, frozen research data and remotes are
-preserved.
+A complete nonmedical review exercises user-defined criteria. Compatibility tests
+verify that pre-existing legacy tables, metadata, decisions and output files
+survive reopening, export and backup without interpretation or recalculation.
+New projects do not create biomarker-evidence tables.
 
-Private-reference regression tests must be explicitly skipped on a public clone
-without the authorized assets. Skips are not claims of scientific validation.
-Windows DPAPI and institutional-provider access have platform/entitlement
-limitations. See the final local verification report for executed counts;
-remote CI results must be distinguished from those local checks.
+The calculation modules, associated interfaces/tests and research-input packaging
+requirements have been removed from the current application tree. Prior source
+history remains unchanged; an exact local reference archive is kept separately.
+The original research code and frozen scientific analysis are not modified.
 
-No official MIRIPS score, ranking, PRISMA, QUADAS-3 or ratification is changed.
+The executed test counts and file hashes are recorded in RELEASE_QA.json and
+RELEASE_SHA256.csv. A platform-specific skip is not a passed test. Provider
+entitlements and Windows packaging must not be described as validated through
+a live institutional or cross-platform end-to-end run without such evidence.
+
+This update is prepared for investigator review; main is not changed by preparing
+the local review branch.

@@ -21,7 +21,7 @@ class BackgroundWork:
         self._search_message = 'Queries are retained for traceability.'
         self._export_busy = False
         self._closing_requested = False
-        self._evidence_windows = {}
+        self._document_windows = {}
         self.after(100, self._drain_callbacks)
 
     def _post(self, callback):
@@ -55,7 +55,9 @@ class BackgroundWork:
         if button.winfo_exists():
             button.configure(**kwargs)
 
-    def _queue_fulltext(self, record_id, attachment=None, source="", notes="", open_evidence=False):
+    def _queue_fulltext(self, record_id, attachment=None, source="", notes="", open_reader=False):
+        if self.is_demo and not attachment:
+            self.work_status.set('Online retrieval is disabled in the fictional training project.');return
         if self._closing_requested or record_id in self._fulltext_pending:
             self.work_status.set('This report is already queued.')
             return
@@ -68,15 +70,12 @@ class BackgroundWork:
         if not self._fulltext_active:
             self._fulltext_cancel.clear()
         self._fulltext_pending.add(record_id)
-        self._fulltext_jobs.put((record_id, attachment, source, notes, open_evidence))
-        self.work_status.set(f"Texts en cola: {len(self._fulltext_pending)}. Puedes seguir revisando.")
+        self._fulltext_jobs.put((record_id, attachment, source, notes, open_reader))
+        self.work_status.set(f"Reports queued: {len(self._fulltext_pending)}. You can continue screening.")
         if not self._fulltext_active:
             self._start_fulltext_job()
 
     def _start_fulltext_job(self):
-        if self.is_demo:
-            messagebox.showinfo('Demonstration project','Online retrieval is disabled in the fictional training project.',parent=self)
-            return
         if self._fulltext_jobs.empty() or self._fulltext_cancel.is_set():
             while not self._fulltext_jobs.empty():
                 self._fulltext_jobs.get_nowait()
@@ -84,7 +83,7 @@ class BackgroundWork:
             self._fulltext_active = False
             return
         self._fulltext_active = True
-        record_id, attachment, source, notes, open_evidence = self._fulltext_jobs.get_nowait()
+        record_id, attachment, source, notes, open_reader = self._fulltext_jobs.get_nowait()
         project = self.project
 
         def worker():
@@ -92,7 +91,7 @@ class BackgroundWork:
             try:
                 record = project.get_record(record_id)
                 if attachment:
-                    result = attach_document(project.folder, record_id, Path(attachment), source or "Archivo de la investigadora")
+                    result = attach_document(project.folder, record_id, Path(attachment), source or "Locally attached document")
                 else:
                     if self._fulltext_cancel.is_set():
                         raise RetrievalCancelled('Cancelled before retrieval started.')
@@ -110,48 +109,35 @@ class BackgroundWork:
             except Exception as caught:
                 error = str(caught)
                 project.log("FULLTEXT_RECOVERY_ERROR", error, record_id)
-            self._post(lambda: self._finish_fulltext_job(record_id, result, error, bool(attachment), open_evidence))
+            self._post(lambda: self._finish_fulltext_job(record_id, result, error, bool(attachment), open_reader))
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _finish_fulltext_job(self, record_id, result, error, manual, open_evidence):
+    def _finish_fulltext_job(self, record_id, result, error, manual, open_reader):
         self._fulltext_pending.discard(record_id)
         self.work_status.set(error or result.message)
         if error and manual and not self._closing_requested:
             messagebox.showerror('Could not read document', error)
         elif result and result.status == "OBTAINED" and manual and not self._closing_requested:
-            if open_evidence:
-                self._open_evidence(self.project.get_record(record_id))
+            if open_reader:
+                self._open_document_reader(self.project.get_record(record_id))
             elif self.current_page == "fulltext":
                 self.navigate("fulltext")
         self._start_fulltext_job()
 
-    def _open_evidence(self, record):
-        if not record:
-            return
-        from .evidence import assets_folder,TRACE_NAME
-        if not (assets_folder()/TRACE_NAME).is_file():
-            messagebox.showinfo('Legacy extraction unavailable',
-                'This legacy extraction form requires separately authorized local reference assets, which are not distributed. Full-text review and project statistics remain available.',parent=self)
-            return
-        record = self.project.get_record(str(record["record_id"]))
-        if record.get("historical_origin"):
-            self._open_fulltext(record)
-            return
-        path = str(record.get("fulltext_path", ""))
+    def _open_document_reader(self,record):
+        if not record:return
+        record=self.project.get_record(str(record['record_id']))
+        if not record:return
+        path=str(record.get('fulltext_path',''))
         if not path or not Path(path).is_file():
-            messagebox.showinfo('Missing document', 'Retrieve or attach the full text before extracting data.')
-            return
+            messagebox.showinfo('Missing document','Retrieve or attach the full text before reading it.',parent=self);return
         if not load_extraction(path):
-            self._queue_fulltext(record["record_id"], path, str(record.get("fulltext_source", "")), open_evidence=True)
-            return
-        existing = self._evidence_windows.get(record["record_id"])
-        if existing and existing.winfo_exists():
-            existing.lift()
-            existing.focus()
-            return
-        from .evidence_ui import EvidenceWindow
-        self._evidence_windows[record["record_id"]] = EvidenceWindow(self, record)
+            self._queue_fulltext(record['record_id'],path,str(record.get('fulltext_source','')),open_reader=True);return
+        existing=self._document_windows.get(record['record_id'])
+        if existing and existing.winfo_exists():existing.lift();existing.focus();return
+        from .document_viewer import DocumentWindow
+        self._document_windows[record['record_id']]=DocumentWindow(self,record)
 
     def _cancel_texts(self):
         self._fulltext_cancel.set()

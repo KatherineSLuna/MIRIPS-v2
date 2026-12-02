@@ -7,15 +7,6 @@ from .localisation import reason_label
 from .widgets import primary_button, quiet_button
 
 
-EXCLUSION_REASONS = (
-    "NON_ORIGINAL", "REVIEW_METAANALYSIS", "CONFERENCE_ABSTRACT_ONLY",
-    "NON_HUMAN", "NON_GASTRIC_CANCER", "NON_MIRNA", "NON_BLOOD_MATRIX",
-    "TISSUE_ONLY", "NON_DIAGNOSTIC_ENDPOINT", "PROGNOSIS_ONLY",
-    "THERAPY_RESPONSE_ONLY", "TREATMENT_RESISTANCE_ONLY", "PRECLINICAL_ONLY",
-    "INSUFFICIENT_INFORMATION", "OTHER",
-)
-
-
 class ReviewDialog(ctk.CTkToplevel):
     def __init__(self, app, title, current, on_save):
         super().__init__(app, fg_color=COLORS["canvas"])

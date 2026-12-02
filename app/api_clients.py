@@ -82,65 +82,9 @@ class ApiSearchResult:
     notes: str = ""
 
 
-def default_queries(as_of: date | None = None) -> dict[str, str]:
-    """Return provider-specific versions of the approved MIRIPS concept."""
-
-    today = as_of or date.today()
-    pubmed_end = today.strftime("%Y/%m/%d")
-    year_end = today.year
-    cancer_plain = (
-        '"gastric cancer" OR "gastric carcinoma" OR "stomach cancer" OR '
-        '"gastric neoplasm" OR "gastric neoplasms"'
-    )
-    mirna_plain = 'microRNA OR microRNAs OR miRNA OR miRNAs OR "miR-"'
-    diagnostic_plain = (
-        'diagnos* OR biomarker* OR "liquid biopsy" OR plasma OR serum OR blood OR '
-        'circulating OR exosom* OR "extracellular vesicle" OR "extracellular vesicles"'
-    )
-    pubmed = (
-        '(("Stomach Neoplasms"[Mesh] OR "gastric cancer"[Title/Abstract] OR '
-        '"gastric carcinoma"[Title/Abstract] OR "stomach cancer"[Title/Abstract] OR '
-        '"gastric neoplasm"[Title/Abstract] OR "gastric neoplasms"[Title/Abstract]) '
-        'AND ("MicroRNAs"[Mesh] OR microRNA[Title/Abstract] OR microRNAs[Title/Abstract] '
-        'OR miRNA[Title/Abstract] OR miRNAs[Title/Abstract] OR "miR-"[Title/Abstract]) '
-        'AND (diagnos*[Title/Abstract] OR biomarker*[Title/Abstract] OR '
-        '"liquid biopsy"[Title/Abstract] OR plasma[Title/Abstract] OR serum[Title/Abstract] '
-        'OR blood[Title/Abstract] OR circulating[Title/Abstract] OR exosom*[Title/Abstract] '
-        'OR "extracellular vesicle"[Title/Abstract] OR '
-        '"extracellular vesicles"[Title/Abstract])) '
-        'NOT (animals[MeSH Terms] NOT humans[MeSH Terms]) '
-        f'AND ("2000/01/01"[Date - Publication] : "{pubmed_end}"[Date - Publication])'
-    )
-    europe_pmc = (
-        f"(TITLE_ABS:({cancer_plain}) AND TITLE_ABS:({mirna_plain}) "
-        f"AND TITLE_ABS:({diagnostic_plain})) "
-        f"AND FIRST_PDATE:[2000-01-01 TO {today.isoformat()}]"
-    )
-    scopus = (
-        f"TITLE-ABS-KEY(({cancer_plain}) AND ({mirna_plain}) AND ({diagnostic_plain})) "
-        "AND PUBYEAR > 1999"
-    )
-    embase = (
-        "('gastric cancer':ti,ab,kw OR 'gastric carcinoma':ti,ab,kw OR "
-        "'stomach cancer':ti,ab,kw OR 'gastric neoplasm':ti,ab,kw) AND "
-        "(microrna:ti,ab,kw OR micrornas:ti,ab,kw OR mirna:ti,ab,kw OR "
-        "mirnas:ti,ab,kw) AND (diagnos*:ti,ab,kw OR biomarker*:ti,ab,kw OR "
-        "'liquid biopsy':ti,ab,kw OR plasma:ti,ab,kw OR serum:ti,ab,kw OR "
-        "blood:ti,ab,kw OR circulating:ti,ab,kw OR exosom*:ti,ab,kw OR "
-        "'extracellular vesicle':ti,ab,kw) "
-        f"AND [2000-{year_end}]/py"
-    )
-    wos = (
-        f"TS=(({cancer_plain}) AND ({mirna_plain}) AND ({diagnostic_plain})) "
-        f"AND PY=(2000-{year_end})"
-    )
-    return {
-        "PubMed": pubmed,
-        "Europe PMC": europe_pmc,
-        "Scopus": scopus,
-        "Embase": embase,
-        "Web of Science": wos,
-    }
+def default_queries(as_of: date | None = None) -> dict[str,str]:
+    """No topic, dates or eligibility criteria are imposed on a new review."""
+    return {provider:'' for provider in ('PubMed','Europe PMC','Scopus','Embase','Web of Science')}
 
 
 def _clean(value: object) -> str:
@@ -898,9 +842,9 @@ def test_scopus_connection(
     query: str | None = None,
 ) -> tuple[int, bool]:
     """Test the same Scopus search path used by the app without saving data."""
-
+    if not query or not query.strip():raise ApiSearchError('Set the Scopus project query before testing the connection.')
     rows, total, _endpoint = _search_scopus(
-        query or default_queries()["Scopus"],
+        query.strip(),
         1,
         credentials,
         lambda _message: None,
@@ -946,9 +890,9 @@ def test_embase_connection(
     query: str | None = None,
 ) -> tuple[int, bool]:
     """Test the real Embase search route without creating an import file."""
-
+    if not query or not query.strip():raise ApiSearchError('Set the Embase project query before testing the connection.')
     rows, total, _endpoint = _search_embase(
-        query or default_queries()["Embase"],
+        query.strip(),
         1,
         credentials,
         lambda _message: None,
@@ -1071,9 +1015,9 @@ def test_wos_connection(
     query: str | None = None,
 ) -> tuple[int, bool]:
     """Test the Web of Science API Expanded route without saving results."""
-
+    if not query or not query.strip():raise ApiSearchError('Set the Web of Science project query before testing the connection.')
     rows, total, _endpoint = _search_wos(
-        query or default_queries()["Web of Science"],
+        query.strip(),
         1,
         credentials,
         lambda _message: None,

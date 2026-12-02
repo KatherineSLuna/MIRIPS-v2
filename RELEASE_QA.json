@@ -1,161 +1,225 @@
 {
-  "software_version": "2.1.2",
-  "date": "2026-12-01",
-  "checks_status": "PASS",
-  "normal_startup": "Welcome; no project opened; legacy demo environment ignored",
-  "demonstration": "Explicit project-local marker; no online search/retrieval; separate DB; marked imports rejected before copying",
-  "generic_exports": "Project-only data; scoring function verified not called",
+  "software_version": "2.2.0",
+  "date": "2026-12-02",
+  "status": "READY_FOR_REVIEW_NOT_PUBLISHED",
+  "base_public_commit": "d126445152f83549902ca1238ddc8e63c25a86a7",
+  "review_branch": "refactor/screening-only-2026-12-02",
+  "scope": "Topic-neutral systematic-review search, records management and human screening only; no scoring or biomarker prioritization.",
   "tests": {
-    "local": {
-      "run": 174,
-      "passed": 173,
-      "skipped": 1,
-      "failures": 0
-    },
-    "public": {
-      "run": 174,
-      "passed": 157,
-      "skipped": 17,
-      "failures": 0
+    "run": 152,
+    "passed": 151,
+    "skipped": 1,
+    "failures_and_errors": 0,
+    "details": {
+      "screening_only_review_final": {
+        "label": "screening_only_review_final",
+        "tests_run": 137,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1,
+        "unexpected_successes": 0,
+        "expected_failures": 0,
+        "successful": true,
+        "failed_test_ids": [],
+        "skip_reasons": [
+          [
+            "test_credentials_round_trip_encrypted (test_credential_store.CredentialStoreTests.test_credentials_round_trip_encrypted)",
+            "Windows DPAPI is required"
+          ]
+        ],
+        "log_sha256": "154420bda5046c9b4bf06d174aae1c03f8c452c815dce9a8fddc804d86e61403"
+      },
+      "screening_only_review_pages": {
+        "label": "screening_only_review_pages",
+        "tests_run": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unexpected_successes": 0,
+        "expected_failures": 0,
+        "successful": true,
+        "failed_test_ids": [],
+        "skip_reasons": [],
+        "log_sha256": "0190359d610dbf229faf726b3308a652e3472ac675d485ed1b0e35b98af284e3"
+      }
     }
   },
-  "test_details": {
-    "local_clean_release": {
-      "label": "local_clean_release",
-      "tests_run": 161,
-      "failures": 0,
-      "errors": 0,
-      "skipped": 1,
-      "unexpected_successes": 0,
-      "expected_failures": 0,
-      "successful": true,
-      "failed_test_ids": [],
-      "skip_reasons": [
-        [
-          "test_credentials_round_trip_encrypted (test_credential_store.CredentialStoreTests.test_credentials_round_trip_encrypted)",
-          "Windows DPAPI is required"
-        ]
-      ]
-    },
-    "local_clean_pages": {
-      "label": "local_clean_pages",
-      "tests_run": 13,
-      "failures": 0,
-      "errors": 0,
-      "skipped": 0,
-      "unexpected_successes": 0,
-      "expected_failures": 0,
-      "successful": true,
-      "failed_test_ids": [],
-      "skip_reasons": []
-    },
-    "public_clean_release": {
-      "label": "public_clean_release",
-      "tests_run": 161,
-      "failures": 0,
-      "errors": 0,
-      "skipped": 17,
-      "unexpected_successes": 0,
-      "expected_failures": 0,
-      "successful": true,
-      "failed_test_ids": [],
-      "skip_reasons": [
-        [
-          "test_all_30_originals_reproduced_without_source_changes (test_analysis.FullAnalysisTests.test_all_30_originals_reproduced_without_source_changes)",
-          "Local research assets are not distributed in Git"
-        ],
-        [
-          "test_changes_make_cache_stale_and_block_zip (test_analysis.FullAnalysisTests.test_changes_make_cache_stale_and_block_zip)",
-          "Local research assets are not distributed in Git"
-        ],
-        [
-          "test_concurrent_change_does_not_publish_a_result (test_analysis.FullAnalysisTests.test_concurrent_change_does_not_publish_a_result)",
-          "Local research assets are not distributed in Git"
-        ],
-        [
-          "test_included_but_unextracted_blocks_updated_not_original (test_analysis.FullAnalysisTests.test_included_but_unextracted_blocks_updated_not_original)",
-          "Local research assets are not distributed in Git"
-        ],
-        [
-          "test_new_evidence_changes_results_and_keeps_original (test_analysis.FullAnalysisTests.test_new_evidence_changes_results_and_keeps_original)",
-          "Local research assets are not distributed in Git"
-        ],
-        [
-          "test_new_mirna_without_hc_and_missing_data_are_explicit (test_analysis.FullAnalysisTests.test_new_mirna_without_hc_and_missing_data_are_explicit)",
-          "Local research assets are not distributed in Git"
-        ],
-        [
-          "test_tampered_result_is_not_exported (test_analysis.FullAnalysisTests.test_tampered_result_is_not_exported)",
-          "Local research assets are not distributed in Git"
-        ],
-        [
-          "test_archived_article_is_not_in_new_score_but_stays_auditable (test_audit.AuditTests.test_archived_article_is_not_in_new_score_but_stays_auditable)",
-          "Optional private legacy scoring assets are not distributed"
-        ],
-        [
-          "test_backup_restores_document_and_database_in_another_folder (test_audit.AuditTests.test_backup_restores_document_and_database_in_another_folder)",
-          "Optional private legacy scoring assets are not distributed"
-        ],
-        [
-          "test_confirmed_extension_preserves_original_and_recalculates (test_audit.AuditTests.test_confirmed_extension_preserves_original_and_recalculates)",
-          "Optional private legacy scoring assets are not distributed"
-        ],
-        [
-          "test_duplicate_cohort_and_invalid_measurements_block_confirmation (test_audit.AuditTests.test_duplicate_cohort_and_invalid_measurements_block_confirmation)",
-          "Optional private legacy scoring assets are not distributed"
-        ],
-        [
-          "test_missing_or_changed_file_blocks_score (test_audit.AuditTests.test_missing_or_changed_file_blocks_score)",
-          "Optional private legacy scoring assets are not distributed"
-        ],
-        [
-          "test_pending_and_draft_extraction_blocks_updated_score (test_audit.AuditTests.test_pending_and_draft_extraction_blocks_updated_score)",
-          "Optional private legacy scoring assets are not distributed"
-        ],
-        [
-          "test_whole_article_completion_is_explicit (test_audit.AuditTests.test_whole_article_completion_is_explicit)",
-          "Optional private legacy scoring assets are not distributed"
-        ],
-        [
-          "test_credentials_round_trip_encrypted (test_credential_store.CredentialStoreTests.test_credentials_round_trip_encrypted)",
-          "Windows DPAPI is required"
-        ],
-        [
-          "test_all_pages_and_evidence_window_build (test_ui_lifecycle.UIAuditTests.test_all_pages_and_evidence_window_build)",
-          "Optional private legacy extraction reference is not distributed"
-        ],
-        [
-          "test_results_calculation_survives_navigation_and_renders (test_ui_lifecycle.UIAuditTests.test_results_calculation_survives_navigation_and_renders)",
-          "Optional private legacy scoring assets are not distributed"
-        ]
-      ]
-    },
-    "public_clean_pages": {
-      "label": "public_clean_pages",
-      "tests_run": 13,
-      "failures": 0,
-      "errors": 0,
-      "skipped": 0,
-      "unexpected_successes": 0,
-      "expected_failures": 0,
-      "successful": true,
-      "failed_test_ids": [],
-      "skip_reasons": []
-    }
+  "retrieval_regression_repeats": {
+    "success": true,
+    "runs": [
+      {
+        "repeat": 1,
+        "exit_code": 0,
+        "seconds": 1.532,
+        "log": "retrieval_repeat_1.log"
+      },
+      {
+        "repeat": 2,
+        "exit_code": 0,
+        "seconds": 1.506,
+        "log": "retrieval_repeat_2.log"
+      },
+      {
+        "repeat": 3,
+        "exit_code": 0,
+        "seconds": 1.987,
+        "log": "retrieval_repeat_3.log"
+      }
+    ],
+    "context": "One earlier combined development run timed out while a separate UI process was stuck. The final serial suite and these isolated repeats are retained; no timing threshold was relaxed."
   },
-  "local_skip": "1 Windows DPAPI test",
-  "public_skips": "16 optional private-reference tests + 1 Windows DPAPI test on macOS",
-  "engine_and_assets_files_checked": 66,
-  "engine_and_assets_differences": [],
-  "original_source_files_checked": 178,
-  "original_source_differences": [],
-  "publication_source_drift": [],
-  "forbidden_data_files": [],
-  "secret_scan_candidates": [],
-  "scan_limit": "Heuristic scan of the exact code-only tree; not a universal guarantee",
-  "private_git_history_included": false,
-  "private_assets_included": false,
-  "scientific_boundary": "No official scoring, ranking, PRISMA, QUADAS-3, human events or frozen research data changed",
-  "publication_status": "NOT_PUBLISHED_REPOSITORY_CREATION_BLOCKED",
-  "remote_blocker": "Connected GitHub creation action unavailable; destination returns 404; native browser control failed. No remote write occurred."
+  "checks": {
+    "original_source_differences": [],
+    "protected_engine_and_assets_differences": [],
+    "approved_design_differences": [],
+    "forbidden_data_files": [],
+    "secret_scan_candidates": [],
+    "syntax_errors": [],
+    "removed_module_imports": []
+  },
+  "original_source_files_checked": 119,
+  "protected_engine_and_assets_files_checked": 60,
+  "approved_design_files_checked": 9,
+  "removed_files_preserved_in_external_code_archive": [
+    {
+      "path": "app/analysis_pipeline.py",
+      "sha256": "02910972d76adef8416b5af20d276ef91821423f9e6a4fe7cf2bb5c2056805ad"
+    },
+    {
+      "path": "app/evidence.py",
+      "sha256": "641bfafecda0c0cf6216fb4f2f00865967454b68f6fe1a16a86d7d138b05b704"
+    },
+    {
+      "path": "app/evidence_ui.py",
+      "sha256": "36ac922a23d18f4da9a9473511a8fa641dbad094b2b6e684a16f3e9e0b835d50"
+    },
+    {
+      "path": "app/extended_core/__init__.py",
+      "sha256": "ed9f00bfee5c66ecfc2fffbd35580365ae790b8534a7f14c48ca0c0e130a72d6"
+    },
+    {
+      "path": "app/extended_core/audit.py",
+      "sha256": "f0a7c0365c55d7a2d554d33c0ba65c0a663f54f4aef7699a9f767afd33fc861c"
+    },
+    {
+      "path": "app/extended_core/geographic_robustness.py",
+      "sha256": "5fd81f05ce35abfdafe229a2a8c7e4c6abf809cd64c477541af33cecec5c8056"
+    },
+    {
+      "path": "app/extended_core/manuscript_outputs.py",
+      "sha256": "8545c55336b9336576d0da51f513edecbe35c306aea080aa48dfb514281bc420"
+    },
+    {
+      "path": "app/extended_core/publication_sensitivity.py",
+      "sha256": "c7f4436a7e1dd86c74f3113a11579adad6e6f115dac41503efb8eb7d29fae994"
+    },
+    {
+      "path": "app/global_staging.py",
+      "sha256": "23cda72416df8c2cdd224ee05cf0016cea5f0f32fc596d1f8b7bb75e9fe11209"
+    },
+    {
+      "path": "app/identity_reconciliation.py",
+      "sha256": "f67d2546181abd3a7ef926b76ad52dbe765b64006b11d6a7d7b8149011c9ad8f"
+    },
+    {
+      "path": "app/mirips_core/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "app/mirips_core/__init__.py",
+      "sha256": "8544c4c2cb705915427e0e8d12ffe978dda912651cc184fda14ef617dda18a4b"
+    },
+    {
+      "path": "app/mirips_core/clinical_integration.py",
+      "sha256": "5a05ed72bf90d0eab6df6dc0971fb162f9a8501e79068fb4171fbd370044ad27"
+    },
+    {
+      "path": "app/mirips_core/geographic_robustness.py",
+      "sha256": "31e5641250aba95958a73905b4cd1e85e58dc5ed99f8226278ed6d740bd5d01a"
+    },
+    {
+      "path": "app/mirips_core/io.py",
+      "sha256": "7a60ea012f2241d70014b2911cad68185c711cdac0796c9ae0911c06fc6c56e2"
+    },
+    {
+      "path": "app/mirips_core/lopo.py",
+      "sha256": "0f13f96c605cab7e9c142ba98d840d23526b470448d1f7aba375476427572479"
+    },
+    {
+      "path": "app/mirips_core/manuscript_outputs.py",
+      "sha256": "877079d712efbffc4d3e836e89e73cd5cdd59040dfe8ecab6b0a269e8c98b795"
+    },
+    {
+      "path": "app/mirips_core/publication_sensitivity.py",
+      "sha256": "13d2f6ad259fee9db331cc59b086350954d47b825688511ce58a1e84b0d2a435"
+    },
+    {
+      "path": "app/mirips_core/reference.py",
+      "sha256": "f4630fe9b4d5f82c0ef022121b2e0407c9d7359ac2b2627bc7ae2d1707cdd161"
+    },
+    {
+      "path": "app/mirips_core/scoring_v1.py",
+      "sha256": "94251b6b171c101ffb9b17727bd28fd89e39eadeb215959fb4dab9274e598bf4"
+    },
+    {
+      "path": "app/mirips_core/xlsx_read.py",
+      "sha256": "3b039336bbeed0e93894e7d6a3c092db8cc3d57546fc39a43fab38d2025cda48"
+    },
+    {
+      "path": "app/results.py",
+      "sha256": "69f8ff471c14ff9c60f52797b2af83f6d0a6e6aedd63bb0e3e28e21e8998410b"
+    },
+    {
+      "path": "app/results_ui.py",
+      "sha256": "885aa2ac491d7c602d2a046e46b9eb438c5c5baa754a461a65d237cafd0b76d2"
+    },
+    {
+      "path": "app/review_queues.py",
+      "sha256": "37b1b5f7182a8d7c33b6fb3f33a0af7809fefa27521ea33531f3b09ca8e69deb"
+    },
+    {
+      "path": "assets/scoring_v1/LICENSE_MIRIPS.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "docs/historical_screening.md",
+      "sha256": "101f09b31f0233a84ac4320fc0dd7b398db13f3fd285eda8a8f83c17ba673352"
+    },
+    {
+      "path": "docs/scoring_boundary.md",
+      "sha256": "25b6b505ea6c25020c852c6d63c7317a18b2fa5667655a74b9cbe970be102b82"
+    },
+    {
+      "path": "tests/test_analysis.py",
+      "sha256": "d86de35ccc9f2d618eb82c8803593216fa7923ffd799436e15afb864b624824e"
+    },
+    {
+      "path": "tests/test_global_staging.py",
+      "sha256": "ff09234e8be540d7641ad76b5cd4cc630897c1930a5e113c062455eb36b72a6a"
+    },
+    {
+      "path": "tests/test_identity_reconciliation.py",
+      "sha256": "c5f0d1227660098e28b79baeb025febdb7d6209a0535fb502c76fc8285401d42"
+    },
+    {
+      "path": "tools/audit_checks.py",
+      "sha256": "9eb87ffe878a1980a28e26a1b358ff21359b03baf6f40bfb830fe5bdb197eb58"
+    },
+    {
+      "path": "tools/check_review_readonly.py",
+      "sha256": "a4e4e58d32cfd6a34ce832b6910f1293a453ac2a02b3c52a2512933645a9010f"
+    }
+  ],
+  "baseline_code_archive_sha256": "acefc4119c5629d86da0836463a45c8f0d61a3130e6dff9409918fc60bacda01",
+  "normal_startup": "No project or fictional records loaded automatically.",
+  "demonstration": "Explicit separate fictional project; five operational chart views; online searches disabled.",
+  "compatibility": "Legacy tables and outputs kept opaque; synthetic reopening/export/backup preservation checks pass; no scientific recalculation.",
+  "limitations": [
+    "One Windows DPAPI test skipped on macOS.",
+    "No live institutional API entitlement or Windows package execution was tested.",
+    "Secret scanning is heuristic, not a universal guarantee.",
+    "Prior Git commits remain historical provenance; removal concerns the current application tree, not history."
+  ],
+  "scientific_boundary": "Original research source and protected scientific assets are byte-identical; no scoring, PRISMA, QUADAS-3, human events or official results were changed.",
+  "publication": "Review only. No push, PR, remote branch or main update."
 }

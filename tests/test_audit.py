@@ -12,14 +12,11 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from app import fulltext, evidence, api_clients
+from app import fulltext, api_clients
 from app.importer import SourceSpec, prepare_initial_import, preserve_sources
 from app.project import ReviewProject
 from screening.deduplication import deduplicate
 from test_workflow import HISTORICAL, PUBMED
-
-requires_legacy_assets=unittest.skipUnless((evidence.assets_folder()/evidence.TRACE_NAME).is_file(),
-    'Optional private legacy scoring assets are not distributed')
 
 XML = b'''<article><front><article-meta>
 <article-id pub-id-type="pmid">99001001</article-id>
@@ -60,27 +57,13 @@ class AuditTests(unittest.TestCase):
         self.project.save_final_decision(self.rid, "INCLUDE", "Revisora de prueba")
         return result
 
-    def data(self, **changes):
-        data = {key: next(iter(choices.values())) if choices else "" for key, _, choices in evidence.FIELDS}
-        data.update(canonical_miRNA="miR-21", COHORT_CLUSTER_ID="SYNTHETIC_INDEPENDENT_COHORT",
-                    SOURCE_PHASE_ID="P1", N_EFF="50", COHORT_AUC_AGGREGATE="0.83",
-                    COUNTS_TO_SUPPORT_EFFECTIVE="YES", DIRECTION="UP", source_location="Results · Table 1",
-                    source_excerpt="The individual AUC was 0.83 in 50 patients and 60 controls.",
-                    identity_confirmed=True, independence_confirmed=True, article_complete=True)
-        return {**data, **changes}
 
-    def export(self):
-        folder = self.project.export_all(self.root / "out")[0].parent
-        return folder, json.loads((folder / "estado_calculo_MIRIPS.json").read_text(encoding="utf-8"))
 
-    def test_xml_tables_and_suggestions_are_literal(self):
-        doc = fulltext.read_xml(XML)
-        self.assertEqual("99001001", doc.identifiers["pmid"])
-        self.assertTrue(any("miR-21 | 0.83" in b["text"] for b in doc.blocks))
-        suggested = fulltext.suggest_evidence(doc)
-        self.assertIn("miR-21", suggested["mirna_mentions"])
-        self.assertTrue(all(not s["verified"] for s in suggested["snippets"]))
-        self.assertNotIn("COHORT_AUC_AGGREGATE", suggested)
+    def test_xml_text_tables_and_identity_are_literal(self):
+        doc=fulltext.read_xml(XML)
+        self.assertEqual('99001001',doc.identifiers['pmid'])
+        self.assertTrue(any('miR-21 | 0.83' in b['text'] for b in doc.blocks))
+        self.assertFalse(hasattr(fulltext,'suggest_evidence'))
 
     def test_xml_metadata_only_and_entities_are_rejected(self):
         for raw in (b"<article><front/></article>", b'<!DOCTYPE x [<!ENTITY x "EXPAND">]><article><body><p>&x;</p></body></article>'):
@@ -144,85 +127,12 @@ class AuditTests(unittest.TestCase):
         self.project.update_fulltext(self.rid, "OBTAINED", result.path)
         self.assertEqual([], self.project.list_records("final_review"))
 
-    @requires_legacy_assets
-    def test_pending_and_draft_extraction_blocks_updated_score(self):
-        self.attach()
-        folder, status = self.export()
-        self.assertEqual("PENDING_EXTRACTION", status["status"])
-        self.assertFalse((folder / "MIRIPS_actualizado_MAIN.csv").exists())
-        evidence.save_evidence(self.project, self.rid, self.data(), "Reviewer", confirm=False)
-        self.assertEqual("PENDING_EXTRACTION", self.export()[1]["status"])
 
-    @requires_legacy_assets
-    def test_confirmed_extension_preserves_original_and_recalculates(self):
-        self.attach()
-        identity = evidence.save_evidence(self.project, self.rid, self.data(canonical_miRNA="hsa-miR-21"), "Reviewer", confirm=True)
-        folder, status = self.export()
-        self.assertEqual("READY", status["status"])
-        self.assertEqual(1, status["confirmed_rows"])
-        original = evidence.read_csv(folder / "MIRIPS_original_v1_MAIN.csv")
-        reference = evidence.read_csv(evidence.assets_folder() / "MIRIPS_SCORE_MAIN_EXTENDED146_DEFINITIVE_v1.csv")
-        self.assertEqual(reference, original)
-        updated = evidence.read_csv(folder / "MIRIPS_actualizado_MAIN.csv")
-        old21 = next(r for r in original if r["canonical_miRNA"] == "miR-21")
-        new21 = next(r for r in updated if r["canonical_miRNA"] == "miR-21")
-        self.assertEqual(int(old21["K_TESTED"]) + 1, int(new21["K_TESTED"]))
-        self.assertEqual(int(old21["N_EFF_TOTAL"]) + 50, int(new21["N_EFF_TOTAL"]))
-        self.assertEqual(evidence.read_csv(folder / "MIRIPS_original_v1_HIGH_CONFIDENCE.csv"), evidence.read_csv(folder / "MIRIPS_actualizado_HIGH_CONFIDENCE.csv"))
-        evidence.save_evidence(self.project, self.rid, self.data(), "Reviewer", confirm=False, evidence_id=identity)
-        self.assertEqual("PENDING_EXTRACTION", self.export()[1]["status"])
-        with self.project.connection() as connection:
-            self.assertEqual(2, connection.execute("SELECT COUNT(*) FROM evidence_history").fetchone()[0])
 
-    @requires_legacy_assets
-    def test_whole_article_completion_is_explicit(self):
-        self.attach()
-        evidence.save_evidence(self.project, self.rid, self.data(article_complete=False), "Reviewer", confirm=True)
-        self.assertEqual("PENDING_EXTRACTION", self.export()[1]["status"])
 
-    @requires_legacy_assets
-    def test_duplicate_cohort_and_invalid_measurements_block_confirmation(self):
-        self.attach()
-        for invalid in ({"N_EFF": "-1"}, {"COHORT_AUC_AGGREGATE": "83"}, {"N_EFF": "NaN"}, {"identity_confirmed": False}):
-            with self.assertRaises(ValueError):
-                evidence.save_evidence(self.project, self.rid, self.data(**invalid), "Reviewer", confirm=True)
-        evidence.save_evidence(self.project, self.rid, self.data(), "Reviewer", confirm=True)
-        with self.assertRaisesRegex(ValueError, "Potential duplicate"):
-            evidence.save_evidence(self.project, self.rid, self.data(), "Reviewer", confirm=True)
 
-    @requires_legacy_assets
-    def test_missing_or_changed_file_blocks_score(self):
-        result = self.attach()
-        evidence.save_evidence(self.project, self.rid, self.data(), "Reviewer", confirm=True)
-        Path(result.path).write_bytes(XML + b" ")
-        self.assertEqual("PENDING_EXTRACTION", self.export()[1]["status"])
 
-    @requires_legacy_assets
-    def test_archived_article_is_not_in_new_score_but_stays_auditable(self):
-        self.attach()
-        evidence.save_evidence(self.project, self.rid, self.data(), "Reviewer", confirm=True)
-        self.project.archive_new_record(self.rid, "test")
-        folder, status = self.export()
-        self.assertEqual(0, status["included_articles"])
-        self.assertEqual(1, len(json.loads((folder / "evidencia_clinica.json").read_text(encoding="utf-8"))))
 
-    @requires_legacy_assets
-    def test_backup_restores_document_and_database_in_another_folder(self):
-        result = self.attach()
-        evidence.save_evidence(self.project, self.rid, self.data(), "Reviewer", confirm=True)
-        preserved = preserve_sources([SourceSpec("PubMed", self.source)], self.project.folder)
-        archive = self.project.backup()
-        restored_folder = self.root / "restored"
-        with zipfile.ZipFile(archive) as handle:
-            handle.extractall(restored_folder)
-            self.assertTrue(any(n.startswith("imports/") for n in handle.namelist()))
-        restored = ReviewProject(restored_folder)
-        restored_path = restored.get_record(self.rid)["fulltext_path"]
-        self.assertTrue(Path(restored_path).resolve().is_relative_to(restored_folder.resolve()))
-        self.assertEqual(hashlib.sha256(XML).hexdigest(), hashlib.sha256(Path(restored_path).read_bytes()).hexdigest())
-        self.assertTrue(fulltext.load_extraction(restored_path))
-        folder = restored.export_all(self.root / "restored-out")[0].parent
-        self.assertEqual("READY", json.loads((folder / "estado_calculo_MIRIPS.json").read_text(encoding="utf-8"))["status"])
 
     def test_legacy_external_documents_are_included_in_backup(self):
         self.project.save_screening_decision(self.rid, "INCLUDE", "Reviewer")

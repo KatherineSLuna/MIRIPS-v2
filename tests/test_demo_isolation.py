@@ -26,9 +26,8 @@ class DemoIsolationTests(unittest.TestCase):
         self.assertEqual(12,len(demo.list_records('all')))
         self.assertNotEqual(demo.db_path,self.real.db_path)
         self.assertEqual(before,selection_overview(self.real))
-        with patch('app.evidence.calculate_scores') as scoring:
-            files=self.real.export_all(self.root/'exports')
-            scoring.assert_not_called()
+        files=self.real.export_all(self.root/'exports')
+        self.assertFalse(any('MIRIPS_' in p.name or 'scoring' in p.name for p in files))
         for p in files:
             self.assertNotIn(TITLE_PREFIX,p.read_text(encoding='utf-8-sig'))
             self.assertNotIn('Fictional training decision',p.read_text(encoding='utf-8-sig'))

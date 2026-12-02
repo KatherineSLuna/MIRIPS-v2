@@ -7,7 +7,7 @@ from .widgets import quiet_button
 
 
 class DemoCharts(ctk.CTkFrame):
-    def __init__(self,parent,project=None,*,initial='Results',on_project=None):
+    def __init__(self,parent,project=None,*,initial='Screening Overview',on_project=None):
         if not getattr(parent.winfo_toplevel(),'is_demo',False):
             raise ValueError('Fictional previews require explicit demonstration mode.')
         super().__init__(parent,fg_color=COLORS['surface'],corner_radius=0)

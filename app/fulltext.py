@@ -183,36 +183,9 @@ def read_document(path: Path) -> Document:
         parser = _HTMLText()
         parser.feed(text)
         text = "".join(parser.parts)
-    return Document([{"location": f"Bloque {i}", "text": part.strip()}
+    return Document([{"location": f"Block {i}", "text": part.strip()}
                      for i, part in enumerate(re.split(r"\n\s*\n", text), 1) if part.strip()])
 
-
-MIRNA = re.compile(r"\b(?:(?:hsa|mmu|rno)-)?(?:miR(?:NA)?-?\d+[a-z]?(?:-\d+)?(?:-[35]p)?|let-7[a-z]?(?:-\d+)?(?:-[35]p)?)\b", re.I)
-TOPICS = {
-    'Diagnostic performance': r"\bAUC\b|area under|sensitivity|specificity",
-    "Participantes / controles": r"\bpatients?\b|\bcontrols?\b|cohort|participants|subjects",
-    'Validation / design': r"validat|prospective|retrospective|blinded|longitudinal",
-    'Early cancer / timing': r"early.stage|early gastric|prediagnos|pretreatment|preoperative|before treatment",
-    'Matrix / direction': r"serum|plasma|blood|exosom|up.regulat|down.regulat|increased|decreased",
-}
-
-
-def suggest_evidence(document: Document) -> dict:
-    """Find literal candidate passages; never infer a study-level clinical value."""
-    snippets = []
-    names: set[str] = set()
-    for block in document.blocks:
-        for match in MIRNA.finditer(block["text"]):
-            names.add(match.group(0))
-        # Paragraphs/pages can contain several cohorts. Keep each sentence tied
-        # to the original location, without assigning its numbers to a miRNA.
-        for sentence in re.split(r"(?<=[.!?])\s+|\n", block["text"]):
-            topics = [name for name, pattern in TOPICS.items() if re.search(pattern, sentence, re.I)]
-            if topics and len(sentence.strip()) > 25:
-                snippets.append({"location": block["location"], "topics": topics,
-                                 "text": sentence.strip(), "verified": False})
-    return {"mirna_mentions": sorted(names, key=str.casefold), "snippets": snippets,
-            "method": "LOCAL_LITERAL_PASSAGES_V1", "status": "PENDING_REVIEW"}
 
 
 def _check_cancel(cancelled: Callable[[], bool]) -> None:
@@ -266,7 +239,11 @@ def store_document(project_folder: Path, record_id: str, raw: bytes, suffix: str
     content = {"sha256": digest, "source": source, "identity_verified": identity_verified,
                "title": document.title, "identifiers": document.identifiers,
                "license": document.license, "warnings": document.warnings,
-               "blocks": document.blocks, **suggest_evidence(document)}
+               "blocks": document.blocks}
+    previous=folder/'extraction.json'
+    if previous.is_file():
+        try:content={**json.loads(previous.read_text(encoding='utf-8')),**content}
+        except (ValueError,OSError):pass
     (folder / "extraction.json").write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
     text_path = folder / "texto_extraido.txt"
     text_path.write_text("\n\n".join(f"[{b['location']}]\n{b['text']}" for b in document.blocks), encoding="utf-8")
@@ -274,7 +251,7 @@ def store_document(project_folder: Path, record_id: str, raw: bytes, suffix: str
                            'Retrieved; ready for review.', content)
 
 
-def attach_document(project_folder: Path, record_id: str, path: Path, source: str = "Archivo de la investigadora") -> RetrievalResult:
+def attach_document(project_folder: Path, record_id: str, path: Path, source: str = "Locally attached document") -> RetrievalResult:
     doc = read_document(path)
     return store_document(project_folder, record_id, path.read_bytes(), path.suffix.lower(), doc, source, False)
 

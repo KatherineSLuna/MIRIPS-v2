@@ -1,6 +1,6 @@
 """Display glosses only. Never rewrite stored reasons or user content."""
 REASONS = {
- 'POPULATION':'Population does not meet project criteria', 'INDEX_TEST':'Index test does not meet project criteria',
+ 'POPULATION':'Population does not meet project criteria', 'INDEX_TEST':'Intervention, exposure or index test does not meet project criteria',
  'COMPARATOR':'Comparator does not meet project criteria','OUTCOME':'Outcome does not meet project criteria',
  'STUDY_DESIGN':'Study design does not meet project criteria','DOCUMENT_TYPE':'Ineligible document type',
  'INSUFFICIENT_INFORMATION':'Insufficient information against project criteria','OTHER':'Other (justify)',

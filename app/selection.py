@@ -10,7 +10,7 @@ from datetime import datetime
 STAGES = ('screening', 'fulltext')
 GENERIC_REASONS = {
     'POPULATION': 'Population does not meet criteria',
-    'INDEX_TEST': 'Index test does not meet criteria',
+    'INDEX_TEST': 'Intervention, exposure or index test does not meet criteria',
     'COMPARATOR': 'Comparator does not meet criteria',
     'OUTCOME': 'Outcome does not meet criteria',
     'STUDY_DESIGN': 'Design does not meet criteria',
@@ -96,7 +96,7 @@ class SelectionProject:
         with self.connection() as db:
             old = db.execute('SELECT * FROM reason_catalog WHERE stage=? AND reason_id=?', (stage, reason_id)).fetchone()
             if old and old['label'] != label.strip():
-                raise ValueError('Un ID existente no cambia de significado. Crea un ID nuevo y desactiva el anterior.')
+                raise ValueError('An existing ID cannot change meaning. Create a new ID and deactivate the previous one.')
             if reason_id == 'OTHER' and not active:
                 raise ValueError('Other must remain available.')
             db.execute('INSERT INTO reason_catalog VALUES(?,?,?,?,?,?) ON CONFLICT(stage,reason_id) DO UPDATE SET active=excluded.active', (stage, reason_id, label.strip(), int(active), 'PROJECT_CUSTOM', stamp()))
@@ -137,7 +137,7 @@ class SelectionProject:
         if not record or record.get('fulltext_status') != 'NOT_FOUND' or not record.get('retrieval_sought_at'):
             raise ValueError('Closure needs documented attempt.')
         if not reviewer.strip() or not note.strip():
-            raise ValueError('El cierre requiere responsable y alcance de los intentos documentados.')
+            raise ValueError('Closure requires a reviewer and the scope of documented attempts.')
         self._update_record(record_id, {'retrieval_closed_at':stamp(),'retrieval_closed_by':reviewer.strip(),'retrieval_closure_note':note.strip()}, 'RETRIEVAL_CLOSURE', 'Closure, not scientific exclusion.')
 
     def selection_history(self, record_id=None):

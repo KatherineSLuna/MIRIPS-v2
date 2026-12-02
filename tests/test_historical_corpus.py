@@ -9,7 +9,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from app import evidence
 from app.corpus_project import is_new_evidence_eligible
 from app.historical_corpus import (
     CorpusSpec, EvidenceSpec, load_original_evidence, load_screening_corpus,
@@ -204,12 +203,9 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual([],self.project.list_records('screening'))
         self.assertEqual([],self.project.list_records('fulltext_obtained'))
         self.assertEqual([],self.project.list_records('final_review'))
-        self.assertEqual({},evidence.included_new_records(self.project))
         self.assertEqual(0,self.project.dashboard_stats()['final_include'])
-        with self.assertRaisesRegex(ValueError,'New eligible'):
-            evidence.save_evidence(self.project,record['record_id'],{},'Synthetic reviewer')
 
-    def test_genuinely_new_final_include_can_contribute_extended_evidence(self):
+    def test_genuinely_new_final_include_is_in_review_counts(self):
         self.configure()
         row=['99000999','Entirely new independent biological investigation','2026',
              'Another Journal','10.9999/new','Smith','','','','']
@@ -220,7 +216,7 @@ class CorpusTests(unittest.TestCase):
         stored=self.project.get_record(record['record_id'])
         self.assertEqual('NOT_IN_HISTORICAL_CORPUS',stored['historical_status'])
         self.assertTrue(is_new_evidence_eligible(stored))
-        self.assertEqual([record['record_id']],list(evidence.included_new_records(self.project)))
+        self.assertEqual([record['record_id']],[row['record_id'] for row in self.project.list_records('final_review') if row['final_status']=='INCLUDE'])
         self.assertEqual(1,self.project.dashboard_stats()['final_include'])
 
     def test_manual_candidate_is_real_corpus_row_and_resolves(self):
@@ -377,72 +373,8 @@ class CorpusTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unique PMIDs'):
             load_original_evidence(duplicate, duplicate_spec)
 
-    def test_startup_automatically_verifies_persisted_original_evidence(self):
-        from app.ui import MIRIPSApp
-        project = ReviewProject.create(self.root/'startup-review', 'Startup evidence')
-        project.configure_original_evidence(self.original, self.evidence_spec())
-        app = SimpleNamespace(project=ReviewProject(project.folder))
-        with patch('app.ui.KNOWN_MIRIPS_V1_RECORDS', 1):
-            MIRIPSApp._ensure_known_mirips_articles(app)
-        self.assertEqual('', app._original_evidence_error)
-        self.original.rename(self.root/'startup-moved.csv')
-        with patch('app.ui.KNOWN_MIRIPS_V1_RECORDS', 1):
-            MIRIPSApp._ensure_known_mirips_articles(app)
-        self.assertIn('Select the source', app._original_evidence_error)
 
-    def test_original_evidence_selector_can_reconfigure_without_personal_path(self):
-        from app.ui import MIRIPSApp
-        calls=[]
-        project=SimpleNamespace(configure_original_evidence=lambda path: calls.append(path) or ([], {'records':142,'unique_pmids':142}))
-        app=SimpleNamespace(project=project,_api_busy=False,_original_evidence_error='pending',
-                            _original_evidence_selector_active=False,navigate=lambda page:calls.append(page))
-        with patch('app.ui.filedialog.askopenfilename',return_value=str(self.original)), \
-             patch('app.ui.messagebox.showinfo'):
-            MIRIPSApp._select_original_evidence(app)
-        self.assertEqual(self.original,calls[0])
-        self.assertEqual('sources',calls[1])
-        self.assertEqual('',app._original_evidence_error)
 
-    def test_startup_notice_and_selector_are_guarded_against_reentry(self):
-        from app.ui import MIRIPSApp
-
-        class StartupStub:
-            _finish_startup = MIRIPSApp._finish_startup
-            _show_original_evidence_notice = MIRIPSApp._show_original_evidence_notice
-
-            def __init__(self):
-                self._startup_callback_id = 'pending'
-                self._startup_finished = False
-                self._closing_requested = False
-                self._original_evidence_error = 'Select the source la biblioteca autorizada.'
-                self._original_evidence_notice_shown = False
-                self._original_evidence_notice_active = False
-                self.pages = []
-
-            def navigate(self, page, *, remember=True):
-                self.pages.append((page, remember))
-
-        app = StartupStub()
-        with patch('app.ui.messagebox.showwarning') as warning:
-            app._finish_startup('results')
-            app._finish_startup('results')
-            app._show_original_evidence_notice()
-        warning.assert_called_once()
-        self.assertEqual([('sources', False)], app.pages)
-        self.assertNotIn(('results', False), app.pages)
-
-        selector_app = SimpleNamespace(_original_evidence_selector_active=True, _api_busy=False)
-        with patch('app.ui.filedialog.askopenfilename') as selector:
-            MIRIPSApp._select_original_evidence(selector_app)
-        selector.assert_not_called()
-
-        valid_app = StartupStub()
-        valid_app._original_evidence_error = ''
-        with patch('app.ui.messagebox.showwarning') as valid_warning:
-            valid_app._finish_startup('results')
-            valid_app._finish_startup('results')
-        valid_warning.assert_not_called()
-        self.assertEqual([('results', False)], valid_app.pages)
 
     def test_original_evidence_configuration_does_not_replace_membership(self):
         other = write_csv(self.root/'other-evidence.csv', SYNTHETIC[1:2])

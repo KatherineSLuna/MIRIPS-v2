@@ -25,7 +25,7 @@ NEW_EVIDENCE_HISTORICAL_STATUSES = (
 
 
 def is_new_evidence_eligible(record) -> bool:
-    """Return whether a record can enter new screening/extraction/scoring."""
+    """Return whether an identity-resolved, active record can enter screening."""
 
     return bool(
         record
@@ -139,7 +139,7 @@ class CorpusProject:
         records, stats = load_screening_corpus(Path(path), spec)
         evidence = self._evidence_records()
         if spec == AUTHORIZED_CORPUS and len(evidence) != 142:
-            raise ValueError("Se requiere la biblioteca autorizada exacta de 142 publications MIRIPS; no se sustituye ni reconstruye.")
+            raise ValueError("The exact authorized legacy library of 142 MIRIPS publications is required; it cannot be substituted or reconstructed.")
         corpus_index, evidence_index = build_historical_index(records), build_historical_index(evidence)
         report = audit_libraries(evidence, records)
         from .project import now_iso

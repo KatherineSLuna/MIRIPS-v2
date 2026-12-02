@@ -14,21 +14,13 @@ for key, folder in (("TCL_LIBRARY", "tcl8.6"), ("TK_LIBRARY", "tk8.6")):
     os.environ.setdefault(key, str(Path(sys.base_prefix) / "tcl" / folder))
 
 from app.ui import MIRIPSApp
-from app.results_ui import ResultsView
 from app.fulltext import RetrievalResult
-from app.evidence import FIELDS,assets_folder,TRACE_NAME
 from app.historical_corpus import CorpusSpec, EvidenceSpec
 from app.widgets import ArticlePanel
 import test_audit
 from types import SimpleNamespace
 
 
-class ResultsLayoutRegressionTests(unittest.TestCase):
-    def test_results_layout_has_no_self_resizing_configure_callback(self):
-        source = inspect.getsource(ResultsView)
-        self.assertNotIn('self.status.bind("<Configure>"', source)
-        self.assertNotIn("def resize_status", source)
-        self.assertNotIn(".update(", source)
 
 
 class UIAuditTests(unittest.TestCase):
@@ -36,8 +28,6 @@ class UIAuditTests(unittest.TestCase):
     def setUpClass(cls):
         cls.startup_warning_patch = patch("app.ui.messagebox.showwarning")
         cls.startup_warning = cls.startup_warning_patch.start()
-        cls.evidence_error_patch = patch("app.evidence_ui.messagebox.showerror")
-        cls.evidence_error = cls.evidence_error_patch.start()
         cls.shared_app = None
 
     @classmethod
@@ -47,7 +37,6 @@ class UIAuditTests(unittest.TestCase):
                 cls.shared_app.tk.call("after", "cancel", callback)
             cls.shared_app.destroy()
             cls.shared_app = None
-        cls.evidence_error_patch.stop()
         cls.startup_warning_patch.stop()
         gc.collect()
 
@@ -55,7 +44,6 @@ class UIAuditTests(unittest.TestCase):
         self.fixture = test_audit.AuditTests()
         self.fixture.setUp()
         self.startup_warning.reset_mock()
-        self.evidence_error.reset_mock()
         if self.shared_app is None:
             type(self).shared_app = MIRIPSApp(initial_project=self.fixture.project.folder)
         else:
@@ -71,10 +59,10 @@ class UIAuditTests(unittest.TestCase):
         self.app.report_callback_exception = lambda typ, value, tb: self.errors.append(str(value))
 
     def tearDown(self):
-        for window in self.app._evidence_windows.values():
+        for window in self.app._document_windows.values():
             if window.winfo_exists():
                 window.destroy()
-        self.app._evidence_windows.clear()
+        self.app._document_windows.clear()
         self.fixture.tearDown()
         self.assertEqual([], self.errors)
         self.fixture = None
@@ -86,11 +74,6 @@ class UIAuditTests(unittest.TestCase):
             time.sleep(.015)
         self.assertTrue(predicate(), "Background operation did not finish")
 
-    def test_missing_original_evidence_startup_update_warns_once_without_blocking(self):
-        self.assertTrue(self.app._startup_finished)
-        self.startup_warning.assert_called_once()
-        self.app._show_original_evidence_notice()
-        self.startup_warning.assert_called_once()
 
     def test_original_library_panel_uses_exact_corpus_metadata_without_placeholders(self):
         spec = CorpusSpec(hashlib.sha256(self.fixture.history.read_bytes()).hexdigest(), 2, 2)
@@ -124,58 +107,11 @@ class UIAuditTests(unittest.TestCase):
             self.assertEqual(before_count, db.execute('SELECT COUNT(*) FROM historical_records').fetchone()[0])
             self.assertEqual(before_new_count, db.execute('SELECT COUNT(*) FROM records').fetchone()[0])
 
-    @unittest.skipUnless((assets_folder()/TRACE_NAME).is_file(),'Optional private legacy extraction reference is not distributed')
-    def test_all_pages_and_evidence_window_build(self):
-        self.fixture.attach()
-        for page in ("summary", "sources", "duplicates", "screening", "fulltext", "final", "review"):
-            self.app.navigate(page)
-            self.app.update()
-        self.app._open_evidence(self.app.project.get_record(self.fixture.rid))
-        window = self.app._evidence_windows[self.fixture.rid]
-        window.withdraw()
-        self.assertTrue(window.source.get("1.0", "end").startswith("[Results"))
-        data = self.fixture.data()
-        for key, _label, choices in FIELDS:
-            value = data[key]
-            if choices:
-                value = next(label for label, code in choices.items() if code == value)
-            window.values[key].set(value)
-        window.location.set(data["source_location"])
-        window.excerpt.insert("1.0", data["source_excerpt"])
-        window.identity.set(data["identity_confirmed"])
-        window.independence.set(data["independence_confirmed"])
-        window.article_complete.set(data["article_complete"])
-        window._save(False)
-        self.evidence_error.assert_not_called()
-        self.assertTrue(window.evidence_id)
-        window.destroy()
 
-    @unittest.skipUnless((assets_folder()/TRACE_NAME).is_file(),'Optional private legacy scoring assets are not distributed')
-    def test_results_calculation_survives_navigation_and_renders(self):
-        self.app.navigate("results")
-        self.assertTrue(self.app._export_busy)
-        self.app._start_results()  # A second click must not create another job.
-        self.app.navigate("summary")
-        self.pump_until(lambda: not self.app._export_busy, timeout=20)
-        self.assertEqual("", self.app._analysis_error)
-        self.assertEqual("ORIGINAL_ONLY", self.app._analysis_report["state"])
-        self.app.navigate("results")
-        self.pump_until(lambda: not self.app._export_busy, timeout=20)
-        view = self.app.results_view
-        self.assertEqual(248, len(view.tree.get_children()))
-        view.query.set("miR-21")
-        view.populate()
-        self.assertGreater(len(view.tree.get_children()), 0)
-        view.query.set("NO_SYNTHETIC_MATCH")
-        view.populate()
-        self.assertEqual(0, len(view.tree.get_children()))
-        view.query.set("")
-        view.view.set("Publication robustness")
-        view.populate()
-        self.assertEqual(248, len(view.tree.get_children()))
 
     def test_search_survives_navigation_and_cancel(self):
         self.app.navigate("sources")
+        self.app.api_queries['Europe PMC']='synthetic education query'
         for key, variable in self.app.api_provider_vars.items():
             variable.set(key == "Europe PMC")
         entered, release = threading.Event(), threading.Event()
@@ -299,7 +235,7 @@ class UIAuditTests(unittest.TestCase):
         self.app._remember_review_position()
         spec = EvidenceSpec(hashlib.sha256(self.fixture.history.read_bytes()).hexdigest(), 2)
         self.app.project.configure_original_evidence(self.fixture.history, spec)
-        with patch("app.ui.ReviewDialog") as dialog, patch("app.ui.KNOWN_MIRIPS_V1_RECORDS", 2):
+        with patch("app.ui.ReviewDialog") as dialog:
             self.app.open_project(self.fixture.project.folder)
             self.pump_until(lambda: self.app._startup_finished)
             restored, panel = self.app._review_widgets("screening")

@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 import html
 import textwrap
 
-VIEWS = ('Screening Overview','Results','Exclusion reasons summary','Records by source',
+VIEWS = ('Screening Overview','Exclusion reasons summary','Records by source',
          'Screening progress by stage','Workflow summary')
 PALETTE = {'navy':'#1D324D','slate':'#5F738C','bark':'#7C4935','cloud':'#DFE4E4',
            'ivory':'#F1EADC','white':'#FFFFFF','offwhite':'#F7F8F6','muted':'#52616C',
@@ -14,8 +14,7 @@ COUNTS = dict(identified=180,duplicates=30,screened=150,screen_excluded=110,
               not_assessed=3,assessed=27,ft_excluded=7,included=20)
 SOURCES = (('PubMed',64),('Europe PMC',46),('Scopus',36),('Embase',22),('Web of Science',12))
 SCREEN_REASONS = (('Population',45),('Outcome',30),('Study design',20),('Document type',15))
-FT_REASONS = (('Population',3),('Diagnostic contrast',2),('Matrix',2))
-RESULTS = (('Candidate A',68,62),('Candidate B',52,49),('Candidate C',37,35),('Candidate D',26,24))
+FT_REASONS = (('Population',3),('Comparator',2),('Study design',2))
 
 def validate_fixture():
     c=COUNTS
@@ -93,16 +92,6 @@ def make_scene(view,width=920):
         for i,(label,n) in enumerate(rows):
             y=251+i*32;s.line(20,y+25,w-20,y+25);s.text(26,y,label);s.text(w-30,y,n,13,'bold',anchor='end')
         s.text(20,470,'Counts describe different stages; they are not additive. Study independence is not modelled.',12,colour=p['muted'],width=w-40)
-    elif view=='Results':
-        heading(s,'Illustrative results','Example values only. The MIRIPS scoring engine is not run; no scientific data are used.')
-        left,right=165,w-70;plot=right-left
-        for i,(name,a,b) in enumerate(RESULTS):
-            y=132+i*68;s.text(20,y+9,name)
-            s.rect(left,y,plot*a/100,18,p['navy']);s.rect(left,y+23,plot*b/100,18,p['slate'])
-            s.text(left+plot*a/100+7,y,a,12);s.text(left+plot*b/100+7,y+23,b,12)
-        axis(s,left,right,420,100,(0,25,50,75,100),'Illustrative index (arbitrary 0–100)')
-        s.rect(left,484,14,10,p['navy']);s.text(left+22,480,'Example scenario A',12)
-        s.rect(left+210,484,14,10,p['slate']);s.text(left+232,480,'Example scenario B',12)
     elif view=='Exclusion reasons summary':
         heading(s,view,'Stage-specific denominators; no scientific exclusion decisions are being created.')
         left,right=255,w-130

@@ -19,7 +19,7 @@ class ProjectWork:
         if self._api_busy or self._fulltext_active or self._export_busy:
             messagebox.showinfo('Work in progress','Wait or cancel the job before switching projects.',parent=self)
             return False
-        for window in getattr(self,'_evidence_windows',{}).values():
+        for window in getattr(self,'_document_windows',{}).values():
             if window.winfo_exists() and not window.can_close():return False
         return True
 
@@ -146,8 +146,8 @@ class ProjectWork:
         for child in self.page_container.winfo_children():child.destroy()
         self._project_overview_page()
 
-    def _project_overview_page(self):
-        body = self._page('Screening Overview','Operational stage counts; not certified PRISMA or an independent study count.')
+    def _project_overview_page(self,title='Screening Overview'):
+        body = self._page(title,'Operational stage counts; not certified PRISMA or an independent study count.')
         body.grid_columnconfigure(0,weight=1);body.grid_rowconfigure(0,weight=1)
         scroll=ctk.CTkScrollableFrame(body,fg_color='transparent');scroll.grid(row=0,column=0,sticky='nsew');scroll.grid_columnconfigure(0,weight=1)
         filters=ctk.CTkFrame(scroll,fg_color='transparent');filters.grid(row=0,column=0,sticky='ew')

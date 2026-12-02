@@ -1,28 +1,25 @@
 # Attribution and provenance
 
 Eduardo Villanueva (**Lalitotaquitoo**) developed the original application during
-his social service. The investigator stated permission to modify and publish
-it on 30 November 2026 and authorized this independent public application release
-on 1 December 2026. His contribution remains acknowledged. This repository does
-not claim exclusive authorship of the MIRIPS scientific method.
+his social service. The investigator authorized modification and publication.
+His contribution remains acknowledged; this repository does not claim exclusive
+authorship of the MIRIPS scientific method.
 
-The application reuses work from
+The application reuses bibliographic and screening work from
 [KatherineSLuna/MIRIPS](https://github.com/KatherineSLuna/MIRIPS).
-Reused code remains under Apache License 2.0; the licence is retained in LICENSE
-and applicable component notices. This publication uses a clean code-only tree,
-not private project data or the original development repository history.
-The local development source descended from commit
-`4247f133caa96c37ff929a990cf1666baf1dd1f5`; its preceding work is acknowledged.
+Applicable code remains under Apache License 2.0; LICENSE is retained.
 
-The legacy engine `app/mirips_core/scoring_v1.py` was not changed by this release.
-SHA-256 of the retained file:
-`94251b6b171c101ffb9b17727bd28fd89e39eadeb215959fb4dab9274e598bf4`.
+Version 2.2.0 separates the public application from its former scientific
+calculation functionality. The current application tree and package contain no
+scoring engines, biomarker adjudication form or topic-specific prescreening
+utilities. The preceding published source commit
+`d126445152f83549902ca1238ddc8e63c25a86a7` remains historical provenance.
+Earlier commits are not rewritten. Removed reference code is also preserved
+locally outside the public application; no private dataset is distributed.
 
-Legacy utilities remain in `app/mirips_core/` and `app/extended_core/`.
-They are not the official eight-domain MIRIPS v1.4.6 implementation, clinical
-validation or an endorsement by bibliographic providers. Supporting publications
-do not automatically establish independent cohorts. Scientific research assets
-and official results are not distributed or modified.
+Existing users' historical data remain opaque records in their own projects.
+They are not interpreted as current functionality. Original research repositories,
+frozen scientific data and official results are not modified by this separation.
 
 IBM Plex Sans, copyright IBM Corp., is bundled unmodified in Regular, Medium
 and SemiBold under SIL Open Font License 1.1. Its licence and provenance are in
@@ -30,5 +27,5 @@ and SemiBold under SIL Open Font License 1.1. Its licence and provenance are in
 installed system-wide. Official source:
 https://github.com/IBM/plex/tree/master/packages/plex-sans
 
-Software licences and permission to publish the application do not grant rights
-to redistribute articles, credentials or private research data.
+Software licences do not grant rights to redistribute articles, credentials or
+private research data.

@@ -23,7 +23,8 @@ from .api_clients import (
 from .credential_store import clear_api_credentials, load_api_credentials, save_api_credentials
 from .importer import SourceSpec
 from .background import BackgroundWork
-from .results_ui import ResultsWork
+from .statistics_ui import StatisticsWork
+from .document_viewer import open_local_path
 from .version import APP_NAME
 from .migration import copy_legacy_review
 from .duplicate_ui import DuplicateReview
@@ -43,8 +44,6 @@ from .widgets import (
 )
 
 
-REVIEW_NAME = 'miRNA and gastric cancer'
-REVIEW_FOLDER_NAME = "v2_revision_mirna_cancer_gastrico"
 SOURCE_OPTIONS = ("PubMed", "Europe PMC", "Scopus", "Embase", "Web of Science", 'Other')
 DATABASE_URLS = {
     "Scopus": "https://www.scopus.com",
@@ -59,8 +58,8 @@ WOS_EXPANDED_URL = "https://developer.clarivate.com/apis/wos"
 WOS_STARTER_URL = "https://developer.clarivate.com/apis/wos-starter"
 EMBASE_ACCESS_REQUEST = (
     "Request access to the Embase Search and Retrieval API. "
-    "Institution: Universidad de Guadalajara. "
-    "Use case: non-commercial systematic review of microRNA biomarkers for gastric cancer; "
+    "Institution: specify your institution. "
+    "Use case: systematic evidence review according to investigator-defined eligibility criteria; "
     "retrieve bibliographic metadata and abstracts for deduplication and human screening; "
     "no full-text retrieval."
 )
@@ -70,17 +69,13 @@ FULLTEXT_LABELS = {
     'Not found': "NOT_FOUND",
     'Retrieved': "OBTAINED",
 }
-KNOWN_MIRIPS_V1_RECORDS = 142
-SCREENING_CRITERIA_GUIDE = """Legacy criteria: human gastric cancer research measuring circulating miRNA in eligible blood-derived matrices with diagnostic assessment.
-
-Exclude only against the documented protocol. Prognostic, therapeutic or mechanistic endpoints alone are insufficient. A diagnostic component may still be eligible."""
 
 
 class ApiSearchCancelled(RuntimeError):
     """Stop a background API search without displaying an error dialog."""
 
 
-class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, BackgroundWork, ctk.CTk):
+class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, StatisticsWork, BackgroundWork, ctk.CTk):
     def __init__(self, initial_project: Path | None = None):
         ctk.set_appearance_mode("light")
         ctk.set_default_color_theme("blue")
@@ -93,8 +88,7 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(0, weight=1)
         self.project: ReviewProject | None = None
-        self._evidence_windows = {}
-        self._analysis_report = None
+        self._document_windows = {}
         self.current_page = "summary"
         self.page_container: ctk.CTkFrame | None = None
         self.nav_buttons: dict[str, ctk.CTkButton] = {}
@@ -110,9 +104,6 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
         self._export_window: ctk.CTkToplevel | None = None
         self._startup_callback_id: str | None = None
         self._startup_finished = False
-        self._original_evidence_notice_shown = False
-        self._original_evidence_notice_active = False
-        self._original_evidence_selector_active = False
         self._api_cancel_event = threading.Event()
         self._decision_window = None
         self.work_status = ctk.StringVar(value="")
@@ -135,10 +126,6 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
             )
             self.after(10, self.destroy)
 
-    @staticmethod
-    def _default_review_folder() -> Path:
-        root = Path(os.environ.get("APPDATA", Path.home())) / "MIRIPS Evidence Review"
-        return root / REVIEW_FOLDER_NAME
 
     def _clear_root(self) -> None:
         for child in self.winfo_children():
@@ -146,78 +133,33 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
         self.nav_buttons.clear()
         self.page_container = None
 
-    def open_project(self, folder: Path) -> None:
-        self._remember_review_position()
-        self._article_review = None
-        self._analysis_report = None
-        self._evidence_windows = {}
-        if self._startup_callback_id is not None:
-            self.after_cancel(self._startup_callback_id)
-        self._startup_callback_id = None
-        self._startup_finished = False
-        self._original_evidence_notice_shown = False
-        self._original_evidence_notice_active = False
-        self.project = ReviewProject(folder)
-        self.api_queries = {provider:'' for provider in default_queries()} if self.project.is_generic else default_queries()
-        self.api_queries = {key:'' for key in default_queries()} if self.project.is_generic else default_queries()
-        self.title(APP_NAME + ' · ' + self.project.name)
+    def open_project(self,folder: Path) -> None:
+        self._remember_review_position();self._article_review=None
+        self._document_windows={}
+        if self._startup_callback_id is not None:self.after_cancel(self._startup_callback_id)
+        self._startup_callback_id=None;self._startup_finished=False
+        self.project=ReviewProject(folder)
+        self.api_queries=default_queries()
+        self.title(APP_NAME+' · '+self.project.name)
         try:
-            saved_queries = json.loads(self.project.get_meta("api_queries", "{}"))
-            self.api_queries.update({key: value for key, value in saved_queries.items()
-                                     if key in self.api_queries and isinstance(value, str) and value.strip()})
-        except (ValueError, AttributeError):
-            pass
-        self._ensure_known_mirips_articles()
-        self._build_shell()
-        saved_page = self.project.get_meta("ui_last_page", "summary")
-        saved_page = saved_page if saved_page in {"summary", "sources", "results", "review", "screening", "final", "duplicates", "fulltext", "overview", "projects"} else "summary"
-        # Build a cheap, safe page before mainloop. In particular, Results starts a
-        # worker and must not overlap a startup message box in Tk's nested loop.
-        self.navigate("summary", remember=False)
-        self._startup_callback_id = self.after(100, lambda page=saved_page: self._finish_startup(page))
-
-    def _finish_startup(self, saved_page: str) -> None:
-        """Restore UI state once, after Tk has entered its event loop."""
-        self._startup_callback_id = None
-        if self._startup_finished or self._closing_requested:
-            return
-        self._startup_finished = True
-        if self._original_evidence_error:
-            self.navigate("sources", remember=False)
-            self._show_original_evidence_notice()
-            return
-        self.navigate(saved_page, remember=False)
-
-    def _show_original_evidence_notice(self) -> None:
-        """Show at most one startup notice, always from the Tk event loop."""
-        if (not self._original_evidence_error or self._original_evidence_notice_shown
-                or self._original_evidence_notice_active or self._closing_requested):
-            return
-        self._original_evidence_notice_shown = True
-        self._original_evidence_notice_active = True
-        try:
-            messagebox.showwarning(
-                'Legacy library unavailable',
-                self._original_evidence_error
-                + '\n\nReselect the authorised CSV.',
-                parent=self,
-            )
-        finally:
-            self._original_evidence_notice_active = False
-
-    def _ensure_known_mirips_articles(self) -> None:
-        assert self.project is not None
-        self._original_evidence_error = ""
-        if getattr(self.project,'is_generic',False) and not self.project.get_meta('original_evidence_config'):
-            self.project.sync_working_csv()
-            return
-        try:
-            _records, stats = self.project.verified_original_evidence()
-            if stats["records"] != KNOWN_MIRIPS_V1_RECORDS:
-                raise ValueError('Wrong library count.')
-        except (OSError, ValueError) as error:
-            self._original_evidence_error = str(error)
+            saved=json.loads(self.project.get_meta('api_queries','{}'))
+            self.api_queries.update({key:value for key,value in saved.items() if key in self.api_queries and isinstance(value,str) and value.strip()})
+        except (ValueError,AttributeError):pass
         self.project.sync_working_csv()
+        self._build_shell()
+        saved=self.project.get_meta('ui_last_page','summary')
+        if saved=='results':saved='statistics'
+        if saved not in {'summary','sources','statistics','review','screening','final','duplicates','fulltext','overview','projects'}:saved='summary'
+        self.navigate('summary',remember=False)
+        self._startup_callback_id=self.after(100,lambda page=saved:self._finish_startup(page))
+
+    def _finish_startup(self,saved_page: str) -> None:
+        self._startup_callback_id=None
+        if self._startup_finished or self._closing_requested:return
+        self._startup_finished=True
+        self.navigate(saved_page,remember=False)
+
+
 
     def _build_shell(self) -> None:
         self._clear_root()
@@ -264,7 +206,7 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
             ("summary", 'Home'),
             ("sources", 'Bibliographic search'),
             ("review", 'Screening'),
-            ("results", 'Results'),
+            ("statistics", 'Statistics'),
             ("overview", "Screening Overview"),
             ("projects", 'Projects and criteria'),
         )
@@ -318,6 +260,7 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
             self.after_cancel(self._startup_callback_id)
             self._startup_callback_id=None
             self._startup_finished=True
+        if page == "results":page = "statistics"
         self._remember_review_position()
         self._article_review = None
         self.current_page = page
@@ -341,7 +284,7 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
             "screening": self._screening_page,
             "fulltext": self._fulltext_page,
             "final": self._final_page,
-            "results": self._results_page,
+            "statistics": self._statistics_page,
             "overview": self._overview_page,
             "projects": self._projects_page,
         }
@@ -456,140 +399,6 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
         body.grid(row=1, column=0, sticky="nsew", padx=22, pady=(0, 16))
         return body
 
-    def _legacy_summary_page(self) -> None:
-        host = self._page('Screening workspace', self.project.name)
-        host.grid_columnconfigure(0, weight=1)
-        host.grid_rowconfigure(0, weight=1)
-        body = ctk.CTkFrame(host, fg_color="transparent")
-        body.grid(row=0, column=0, sticky="nsew")
-        body.grid_columnconfigure(0, weight=1)
-        stats = self.project.dashboard_stats()
-        has_import = self.project.has_import()
-
-        if not has_import:
-            eyebrow = 'REVIEW STATUS'
-            action = 'Configure sources'
-            description = 'Configure criteria and sources.'
-            button_text, target = 'Bibliographic search', "sources"
-            focus_value, focus_label, focus_color = stats["historical"], "protected records", "teal"
-        elif stats["possible"]:
-            eyebrow = 'CURRENT QUEUE'
-            action = f"Review {stats['possible']} possible matches"
-            description = "Review possible matches before treating these records as new publications."
-            button_text, target = 'Review matches', "duplicates"
-            focus_value, focus_label, focus_color = stats["possible"], 'pending', "amber"
-        elif stats["screen_pending"]:
-            eyebrow = 'CURRENT QUEUE'
-            action = f"Continue with {stats['screen_pending']} titles and abstracts"
-            description = "Include, exclude or mark each new record as uncertain according to the protocol."
-            button_text, target = "Continue screening", "screening"
-            focus_value, focus_label, focus_color = stats["screen_pending"], 'pending', "teal"
-        elif stats["fulltext_pending"]:
-            eyebrow = 'CURRENT QUEUE'
-            action = f"Follow up on {stats['fulltext_pending']} full-text reports"
-            description = "Document reports already retrieved and those requiring follow-up."
-            button_text, target = "Review retrieval", "fulltext"
-            focus_value, focus_label, focus_color = stats["fulltext_pending"], "pending reports", "amber"
-        elif stats["final_pending"]:
-            eyebrow = 'CURRENT QUEUE'
-            action = f"Assess {stats['final_pending']} full-text reports"
-            description = "Assess final eligibility against the full text and retain the reason."
-            button_text, target = "Assess eligibility", "final"
-            focus_value, focus_label, focus_color = stats["final_pending"], "pending decisions", "teal"
-        else:
-            eyebrow = "REVIEW UP TO DATE"
-            action = "All new records have a decision"
-            description = "Export the current project or start another search."
-            button_text, target = "View results", "export"
-            focus_value, focus_label, focus_color = stats["final_include"], "finally included", "green"
-
-        hero = SurfaceCard(body)
-        hero.grid(row=0, column=0, sticky="ew")
-        hero.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(
-            hero,
-            text=eyebrow,
-            text_color=COLORS["teal"],
-            font=font(10, "bold"),
-            anchor="w",
-        ).grid(row=0, column=0, sticky="ew", padx=(26, 18), pady=(24, 7))
-        ctk.CTkLabel(
-            hero,
-            text=action,
-            text_color=COLORS["ink"],
-            font=font(23, "bold"),
-            anchor="w",
-            justify="left",
-            wraplength=610,
-        ).grid(row=1, column=0, sticky="ew", padx=(26, 18))
-        ctk.CTkLabel(
-            hero,
-            text=description,
-            text_color=COLORS["ink_secondary"],
-            font=font(11),
-            anchor="w",
-            justify="left",
-            wraplength=610,
-        ).grid(row=2, column=0, sticky="ew", padx=(26, 18), pady=(8, 18))
-        action_command = self._open_export_dialog if target == "export" else lambda: self.navigate(target)
-        primary_button(hero, button_text, action_command, width=164).grid(
-            row=3, column=0, sticky="w", padx=(26, 18), pady=(0, 24)
-        )
-
-        focus = ctk.CTkFrame(
-            hero,
-            width=220,
-            fg_color=COLORS[f"{focus_color}_soft"] if f"{focus_color}_soft" in COLORS else COLORS["surface_alt"],
-            corner_radius=5,
-        )
-        focus.grid(row=0, column=1, rowspan=4, sticky="ns", padx=(0, 22), pady=22)
-        focus.grid_propagate(False)
-        ctk.CTkLabel(
-            focus,
-            text=str(focus_value),
-            text_color=COLORS[focus_color],
-            font=font(28, "bold"),
-        ).pack(pady=(32, 0))
-        ctk.CTkLabel(
-            focus,
-            text=focus_label,
-            text_color=COLORS["ink_secondary"],
-            font=font(11, "bold"),
-        ).pack(pady=(0, 24))
-
-        if has_import:
-            summary = SurfaceCard(body)
-            summary.grid(row=1, column=0, sticky="ew", pady=(14, 0))
-            pending = (
-                stats["possible"]
-                + stats["screen_pending"]
-                + stats["fulltext_pending"]
-                + stats["final_pending"]
-            )
-            metrics = (
-                ("New records", stats["new"], "teal"),
-                ('Pending', pending, "amber"),
-                ("Included", stats["final_include"], "green"),
-                ('Protected library', stats["historical"], "ink"),
-            )
-            for column, (label, value, accent) in enumerate(metrics):
-                summary.grid_columnconfigure(column, weight=1)
-                metric = ctk.CTkFrame(summary, fg_color="transparent")
-                metric.grid(row=0, column=column, sticky="ew", padx=12, pady=14)
-                ctk.CTkLabel(
-                    metric,
-                    text=str(value),
-                    text_color=COLORS[accent],
-                    font=font(23, "bold"),
-                    anchor="w",
-                ).pack(fill="x")
-                ctk.CTkLabel(
-                    metric,
-                    text=label,
-                    text_color=COLORS["muted"],
-                    font=font(9, "bold"),
-                    anchor="w",
-                ).pack(fill="x")
 
     def _sources_page(self) -> None:
         body = self._page('Bibliographic search', "")
@@ -599,31 +408,10 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
         scroll.grid(row=0, column=0, sticky="nsew")
         scroll.grid_columnconfigure(0, weight=1)
 
-        corpus_card = SurfaceCard(scroll)
-        corpus_card.grid(row=0, column=0, sticky="ew", pady=(0, 14))
-        corpus_card.grid_columnconfigure(0, weight=1)
-        try:
-            _, evidence_stats = self.project.verified_original_evidence()
-            evidence_text = (
-                f"Verified library: {evidence_stats['records']} publications "
-                "(separate library)."
-            )
-        except (OSError, ValueError) as error:
-            evidence_text = str(error)
-        ctk.CTkLabel(corpus_card, text=evidence_text, font=font(12), anchor="w", justify="left", wraplength=700).grid(row=0, column=0, sticky="ew", padx=18, pady=(12, 6))
-        quiet_button(corpus_card, 'Select legacy CSV…', self._select_original_evidence).grid(row=1, column=0, sticky="w", padx=18, pady=(0, 12))
-        try:
-            _, corpus_stats = self.project.verified_corpus()
-            corpus_text = f"Historical corpus: {corpus_stats['records']:,}. Separate library: {self.project.historical_count()}."
-        except (OSError, ValueError) as error:
-            corpus_text = str(error)
-        ctk.CTkLabel(corpus_card, text=corpus_text, font=font(12), anchor="w", justify="left", wraplength=700).grid(row=2, column=0, sticky="ew", padx=18, pady=(4, 6))
-        quiet_button(corpus_card, 'Select historical CSV…', self._select_screening_corpus).grid(row=3, column=0, sticky="w", padx=18, pady=(0, 12))
-        quiet_button(corpus_card, 'Export library audit…', self._export_screening_audit).grid(row=4, column=0, sticky="w", padx=18, pady=(0, 12))
-        if self.project.is_generic:
-            for widget in corpus_card.winfo_children(): widget.destroy()
-            ctk.CTkLabel(corpus_card,text='Independent project: import sources and configure criteria. No legacy corpus required.',
-                         font=font(12),wraplength=700,justify='left').grid(row=0,column=0,padx=18,pady=16,sticky='ew')
+        corpus_card=SurfaceCard(scroll)
+        corpus_card.grid(row=0,column=0,sticky='ew',pady=(0,14));corpus_card.grid_columnconfigure(0,weight=1)
+        ctk.CTkLabel(corpus_card,text='Project-specific review: import your sources and define your eligibility criteria. No research topic is preselected.',
+            font=font(12),wraplength=700,justify='left').grid(row=0,column=0,padx=18,pady=16,sticky='ew')
 
         api_card = SurfaceCard(scroll)
         api_card.grid(row=1, column=0, sticky="ew", pady=(0, 14))
@@ -1677,60 +1465,8 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
         ]
         self._process_sources(sources)
 
-    def _select_screening_corpus(self):
-        if self._api_busy:
-            messagebox.showinfo('Search running', 'Wait for import.')
-            return
-        filename = filedialog.askopenfilename(title="Authorised historical CSV", filetypes=[("CSV", "*.csv")])
-        if not filename:
-            return
-        try:
-            report = self.project.configure_screening_corpus(Path(filename))
-        except (OSError, ValueError) as error:
-            messagebox.showerror('Corpus not configured', str(error))
-            return
-        messagebox.showinfo('Corpus verified', f"Confirmed matches: {report['confirmed_inside']}; unresolved: {report['not_confirmed']}. Previous decisions retained: {len(report['existing_decisions_preserved'])}.")
-        self.navigate("sources")
 
-    def _select_original_evidence(self):
-        if self._original_evidence_selector_active:
-            return
-        if self._api_busy:
-            messagebox.showinfo('Search running', 'Wait for import.')
-            return
-        self._original_evidence_selector_active = True
-        try:
-            filename = filedialog.askopenfilename(
-                title='Authorised legacy CSV',
-                filetypes=[("CSV", "*.csv")],
-                parent=self,
-            )
-        finally:
-            self._original_evidence_selector_active = False
-        if not filename:
-            return
-        try:
-            _records, stats = self.project.configure_original_evidence(Path(filename))
-        except (OSError, ValueError) as error:
-            messagebox.showerror('Library not configured', str(error))
-            return
-        self._original_evidence_error = ""
-        messagebox.showinfo(
-            'Library verified',
-            f"Configured {stats['records']} reports with {stats['unique_pmids']} unique PMIDs.",
-        )
-        self.navigate("sources")
 
-    def _export_screening_audit(self):
-        destination = filedialog.askdirectory(title='Local audit folder')
-        if not destination:
-            return
-        try:
-            self.project.export_corpus_audit(Path(destination))
-        except (OSError, ValueError) as error:
-            messagebox.showerror('Audit unavailable', str(error))
-            return
-        messagebox.showinfo('Audit exported', 'Relationship saved; membership unchanged.')
 
     def _process_sources(self, sources: list[SourceSpec]) -> None:
         if not sources:
@@ -1883,7 +1619,7 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
 
     def _show_screening_criteria(self):
         criteria=self.project.get_meta('eligibility_criteria','')
-        if not criteria: criteria='Set the protocol criteria in Projects and criteria.' if self.project.is_generic else SCREENING_CRITERIA_GUIDE
+        if not criteria: criteria='Set your protocol criteria in Projects and criteria.'
         messagebox.showinfo('Project criteria', criteria, parent=self)
 
     def _save_screen(self, panel: ArticlePanel, status: str) -> None:
@@ -2046,7 +1782,7 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
             tools_bar = ctk.CTkFrame(controls, fg_color="transparent")
             tools_bar.grid(row=5, column=0, columnspan=2, sticky="ew", padx=18, pady=(0, 14))
             quiet_button(tools_bar, 'Retrieve', lambda: self._queue_fulltext(str(panel.current_record["record_id"])) if panel.current_record else None, width=112).pack(side="left", padx=(0, 8))
-            primary_button(tools_bar, 'Read and extract', lambda: self._open_evidence(panel.current_record), width=130).pack(side="left")
+            primary_button(tools_bar, 'Read full text', lambda: self._open_document_reader(panel.current_record), width=130).pack(side="left")
         table.select_first()
 
     def _show_fulltext_record(self, record_id: str, panel: ArticlePanel, mode: str) -> None:
@@ -2135,7 +1871,7 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
         reading = ctk.CTkFrame(controls, fg_color="transparent")
         reading.grid(row=4, column=0, sticky="ew", padx=18, pady=(0, 15))
         quiet_button(reading, 'Open original', lambda: self._open_fulltext(panel.current_record), width=130).pack(side="left", padx=(0, 8))
-        primary_button(reading, 'Legacy evidence form', lambda: self._open_evidence(panel.current_record), width=148).pack(side="left")
+        primary_button(reading, 'Read full text', lambda: self._open_document_reader(panel.current_record), width=148).pack(side="left")
         quiet_button(reading, 'Note…', lambda: self._edit_note(panel.current_record, "final"), width=68).pack(side="left", padx=(8, 0))
         self._bind_review_position("final", table, panel)
 
@@ -2187,7 +1923,7 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
         ).grid(row=0, column=0, columnspan=2, sticky="ew", padx=18, pady=(16, 4))
         ctk.CTkLabel(
             export_card,
-            text='CSV, audit and legacy results.',
+            text='Records, decisions, retrieval tracking and project statistics.',
             font=font(10),
             text_color=COLORS["ink_secondary"],
             anchor="w",
@@ -2233,18 +1969,13 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
 
     def _export_files(self) -> None:
         if self._api_busy or self._fulltext_active or self._export_busy:
-            messagebox.showinfo('Jobs running', 'Wait or cancel downloads.')
-            return
+            messagebox.showinfo('Jobs running','Wait or cancel downloads.');return
         try:
-            files = self.project.export_all(Path(self.export_path_var.get()))
-            folder = files[0].parent
-            status = json.loads((folder / "estado_calculo_MIRIPS.json").read_text(encoding="utf-8"))
-            detail = ('Review data exported; no scoring was performed.' if self.project.is_generic else
-                      (f"Pending extraction: {status['pending_articles']}" if status["pending_articles"] else "Legacy ranking exported separately."))
-            messagebox.showinfo('Export complete', f"{detail}\n\n{len(files)} files at:\n{folder}")
+            files=self.project.export_all(Path(self.export_path_var.get()))
+            folder=files[0].parent
+            messagebox.showinfo('Export complete',f'Review data exported.\n\n{len(files)} files at:\n{folder}')
             self._open_folder(folder)
-        except Exception as error:
-            messagebox.showerror('Export failed', str(error))
+        except Exception as error:messagebox.showerror('Export failed',str(error))
 
     def _backup_project(self) -> None:
         if self._api_busy or self._fulltext_active or self._export_busy:
@@ -2300,22 +2031,18 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, ResultsWork, Backgroun
             messagebox.showinfo('No link', 'No identifier or link.')
 
     @staticmethod
-    def _open_fulltext(record: dict[str, object] | None) -> None:
-        if not record:
-            return
-        path = Path(str(record.get("fulltext_path", "")))
-        if path.is_file() and path.suffix.lower() in {".pdf", ".docx", ".txt", ".xml", ".html", ".htm"}:
-            os.startfile(path)  # type: ignore[attr-defined]
-        else:
-            MIRIPSApp._open_record(record)
+    def _open_fulltext(record) -> None:
+        if not record:return
+        path=Path(str(record.get('fulltext_path','')))
+        if path.is_file() and path.suffix.lower() in {'.pdf','.docx','.txt','.xml','.html','.htm'}:open_local_path(path)
+        else:MIRIPSApp._open_record(record)
 
     @staticmethod
     def _open_folder(path: Path) -> None:
-        if path.is_dir():
-            os.startfile(path)  # type: ignore[attr-defined]
+        if path.is_dir():open_local_path(path)
 
     def _close(self) -> None:
-        for window in self._evidence_windows.values():
+        for window in self._document_windows.values():
             if window.winfo_exists() and not window.can_close():
                 return
         self._remember_review_position()

@@ -1,7 +1,7 @@
 import os,time,unittest
 from contextlib import contextmanager
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch,DEFAULT
 import test_selection_overview as fixtures
 from app.ui import MIRIPSApp
 from app.demonstration import DEMO_KEY,DEMO_VALUE,create_demo_project
@@ -17,6 +17,8 @@ class NewPagesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fixture=fixtures.SelectionOverviewTests();cls.fixture.setUp()
+        cls.dialog_patch=patch.multiple('tkinter.messagebox',showinfo=DEFAULT,showwarning=DEFAULT,showerror=DEFAULT)
+        cls.dialogs=cls.dialog_patch.start()
         with patch.dict(os.environ,{'MIRIPS_DEMO_MODE':'1'}):cls.app=MIRIPSApp()
         cls.clean_start_labels=labels(cls.app)
         cls.clean_start_empty=cls.app.project is None and not cls.app.is_demo
@@ -30,6 +32,12 @@ class NewPagesTests(unittest.TestCase):
     def tearDownClass(cls):
         for cb in cls.app.tk.call('after','info'):cls.app.tk.call('after','cancel',cb)
         cls.app.destroy();cls.fixture.tearDown()
+        cls.dialog_patch.stop()
+    def setUp(self):
+        for dialog in self.dialogs.values():dialog.reset_mock()
+    def tearDown(self):
+        self.assertEqual([],self.callback_errors)
+        for dialog in self.dialogs.values():dialog.assert_not_called()
     def test_overview_and_configuration_render(self):
         for page in ('overview','projects','sources'):
             self.app.navigate(page);self.app.update()
@@ -56,7 +64,7 @@ class NewPagesTests(unittest.TestCase):
         self.app.open_project(demo.folder);self.app.navigate('summary');self.app.update()
         self.assertTrue(self.app.is_demo)
         self.assertIn('Recent decisions — fictional demonstration',labels(self.app))
-        self.app.navigate('results');self.app.update()
+        self.app.navigate('statistics');self.app.update()
         self.assertTrue(self.app.demo_charts.winfo_exists())
         self.app.open_project(self.fixture.p.folder);self.app.update()
         self.app.navigate('summary');self.app.update()
@@ -72,8 +80,9 @@ class NewPagesTests(unittest.TestCase):
             self.app._run_api_search()
             self.assertEqual(1,notice.call_count);search.assert_not_called()
         with self.demo_scope(),patch('app.background.messagebox.showinfo') as notice,patch('app.background.retrieve_fulltext') as retrieve:
-            self.app._start_fulltext_job()
-            self.assertEqual(1,notice.call_count);retrieve.assert_not_called()
+            self.app._queue_fulltext(self.fixture.ids[0])
+            self.assertIn('disabled',self.app.work_status.get());retrieve.assert_not_called()
+            self.assertFalse(self.app._fulltext_pending)
     def test_three_font_faces_really_resolve(self):
         from tkinter.font import Font
         from app.typography import FACES
@@ -97,9 +106,37 @@ class NewPagesTests(unittest.TestCase):
         self.assertIn('Screening queue',values)
         self.assertNotIn('Tu revisión, en un solo lugar',values)
         self.assertEqual('#F7F8F6',COLORS['nav'])
-    def test_generic_results_do_not_launch_engine(self):
-        with patch.object(self.app,'_start_results') as run:
-            self.app.navigate('results');self.app.update();run.assert_not_called()
+    def test_statistics_are_project_counts_not_a_scoring_page(self):
+        self.app.navigate('statistics');self.app.update()
+        self.assertEqual('statistics',self.app.current_page)
+        self.assertFalse(hasattr(self.app,'_start_results'))
+        self.assertNotIn('results',self.app.nav_buttons)
+
+    def test_previous_results_bookmark_opens_statistics_without_changing_decisions(self):
+        before=self.fixture.p.selection_history()
+        self.fixture.p.set_meta('ui_last_page','results')
+        self.app.open_project(self.fixture.p.folder)
+        deadline=time.monotonic()+2
+        while not self.app._startup_finished and time.monotonic()<deadline:self.app.update()
+        self.assertEqual('statistics',self.app.current_page)
+        self.assertFalse(hasattr(self.app,'_start_results'))
+        self.assertEqual(before,self.fixture.p.selection_history())
+
+    def test_fulltext_reader_has_no_biomarker_form_or_calculation(self):
+        from app.fulltext import attach_document
+        rid=self.fixture.ids[0]
+        source=self.fixture.root/'education.txt'
+        source.write_text('Fictional learning-policy report for testing the general document reader.')
+        result=attach_document(self.fixture.p.folder,rid,source)
+        self.fixture.p.update_fulltext(rid,result.status,result.path,result.source)
+        self.app._open_document_reader(self.fixture.p.get_record(rid))
+        window=self.app._document_windows[rid]
+        window.withdraw();self.app.update()
+        try:
+            self.assertIn('learning-policy report',window.source.get('1.0','end'))
+            self.assertNotIn('Confirm evidence',labels(window))
+            self.assertFalse(hasattr(window,'values'))
+        finally:window.destroy()
     def test_dialog_cancel_saves_nothing(self):
         before=self.fixture.p.selection_history()
         self.app.navigate('screening');self.app.update()
@@ -108,19 +145,18 @@ class NewPagesTests(unittest.TestCase):
         self.assertEqual(dialog.placeholder,dialog.reason.get());dialog.destroy()
         self.assertEqual(before,self.fixture.p.selection_history())
 
-    def test_demo_gallery_all_six_views_without_engine_or_data_writes(self):
+    def test_demo_gallery_all_five_views_without_engine_or_data_writes(self):
         from app.demo_model import VIEWS
         records=self.fixture.p.list_records('all')
         events=self.fixture.p.selection_history()
-        with self.demo_scope(),patch.object(self.app,'_start_results') as run:
-            for page in ('results','overview'):
+        with self.demo_scope():
+            for page in ('statistics','overview'):
                 self.app.navigate(page);self.app.update()
                 for view in VIEWS:
                     self.app.demo_charts.show_view(view);self.app.update()
                     self.assertEqual(view,self.app.demo_charts.drawn_scene.view)
                     labels=[i['text'] for i in self.app.demo_charts.drawn_scene.items if i['kind']=='text']
                     self.assertTrue(any('DEMONSTRATION' in t and 'FICTIONAL DATA' in t for t in labels))
-            run.assert_not_called()
             self.app._show_project_overview();self.app.update()
             self.app.navigate('overview');self.app.update()
         self.assertEqual(records,self.fixture.p.list_records('all'))

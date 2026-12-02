@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from app.api_clients import (
     ApiCredentials,
+    ApiSearchError,
     EUROPE_PMC_PAGE_SIZE,
     EUROPE_PMC_TIMEOUT_SECONDS,
     _parse_elsevier_payload,
@@ -24,19 +25,23 @@ from app.api_clients import (
     scopus_pubmed_enrichment_pmids,
     search_and_save,
     test_embase_connection,
+    test_scopus_connection,
     test_wos_connection,
 )
 
 
 class ApiClientTests(unittest.TestCase):
-    def test_default_queries_are_provider_specific_and_dated(self) -> None:
-        queries = default_queries(date(2026, 9, 24))
-        self.assertIn('"Stomach Neoplasms"[Mesh]', queries["PubMed"])
-        self.assertIn("TITLE-ABS-KEY", queries["Scopus"])
-        self.assertIn("[2000-2026]/py", queries["Embase"])
-        self.assertIn("TS=", queries["Web of Science"])
-        self.assertIn("FIRST_PDATE", queries["Europe PMC"])
-        self.assertIn("TITLE_ABS:", queries["Europe PMC"])
+    def test_default_queries_are_empty_and_topic_neutral(self):
+        queries=default_queries(date(2026,9,24))
+        self.assertEqual({'PubMed','Europe PMC','Scopus','Embase','Web of Science'},set(queries))
+        self.assertTrue(all(value=='' for value in queries.values()))
+
+    def test_connection_checks_do_not_invent_a_topic_or_call_the_network_without_a_query(self):
+        with patch('app.api_clients._request_bytes') as request:
+            for connection in (test_scopus_connection,test_embase_connection,test_wos_connection):
+                with self.assertRaisesRegex(ApiSearchError,'project query'):
+                    connection(ApiCredentials())
+            request.assert_not_called()
 
     def test_pubmed_xml_maps_to_common_schema(self) -> None:
         raw = b"""<?xml version='1.0' encoding='UTF-8'?>
