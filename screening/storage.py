@@ -68,7 +68,7 @@ def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
-            raise ValueError(f"{path.name}: CSV sin cabecera")
+            raise ValueError(f"{path.name}: CSV has no header")
         rows = [{key: value or "" for key, value in row.items()} for row in reader]
         return list(reader.fieldnames), rows
 
@@ -132,7 +132,7 @@ def validate_queue_rows(rows: list[dict[str, str]]) -> None:
     if any(not record_id for record_id in record_ids):
         raise ValueError("The queue contains empty record_id values")
     if len(record_ids) != len(set(record_ids)):
-        raise ValueError("La cola contiene record_id duplicados")
+        raise ValueError("The queue contains duplicate record_id values")
     invalid_statuses = sorted(
         {
             clean(row.get("screening_status", ""))
@@ -141,18 +141,18 @@ def validate_queue_rows(rows: list[dict[str, str]]) -> None:
         }
     )
     if invalid_statuses:
-        raise ValueError("Estados de screening no permitidos: " + ", ".join(invalid_statuses))
+        raise ValueError("Invalid screening statuses: " + ", ".join(invalid_statuses))
     non_new = [
         row["record_id"]
         for row in rows
         if clean(row.get("duplicate_status", "")) != NEW_RECORD
     ]
     if non_new:
-        raise ValueError("La cola contiene registros que no son NEW_RECORD")
+        raise ValueError("The queue contains records that are not NEW_RECORD")
     for row in rows:
         status = clean(row.get("screening_status", ""))
         if status == "EXCLUDE" and not clean(row.get("exclusion_reason", "")):
-            raise ValueError(f"{row['record_id']}: EXCLUDE sin motivo")
+            raise ValueError(f"{row['record_id']}: EXCLUDE requires a reason")
         if status != "EXCLUDE" and clean(row.get("exclusion_reason", "")):
             raise ValueError(f"{row['record_id']}: exclusion reason without EXCLUDE")
         if status == "PENDING" and any(

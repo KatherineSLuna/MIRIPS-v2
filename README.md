@@ -89,6 +89,25 @@ update does not rewrite Git history.
 
 ## Privacy, design and provider limits
 
+### Export names and compatibility
+
+Exports use English primary names, including `new_records.csv`,
+`title_abstract_decisions.csv`, `full_text_tracking.csv`,
+`full_text_decisions.csv`, `search_provenance.csv`, `prisma_summary.json`
+and `README.txt`. Every renamed file also has a byte-identical copy under its
+previous name. The generated README lists all mappings. These compatibility
+copies contain the same records; do not concatenate them as additional data.
+
+Database schemas, column names, status IDs, stored reasons and earlier exports
+are unchanged. The internal working file `estado_actual_screening.csv`, the
+`revision_` export-folder prefix, attachment paths and backup member names
+remain stable for existing projects. No historical file is renamed in place.
+
+Application-authored labels, reports and error messages use British English.
+Historical reasons and investigator-authored content retain their original text.
+
+### Privacy and design
+
 Projects, credentials, articles and scientific datasets are not distributed.
 Keep project folders outside Git. API keys stay separate from project backups;
 protected persistent storage uses Windows DPAPI and is unavailable on
@@ -115,7 +134,7 @@ The Windows packaging specification bundles code, fonts and licences only.
 ## Attribution and licences
 
 Eduardo Villanueva (**Lalitotaquitoo**) developed the original application during
-his social service. His contribution and the investigator's authorization to
+his social service. His contribution and the investigator's authorisation to
 modify and publish the application remain acknowledged.
 Reused bibliographic/screening code comes from
 [KatherineSLuna/MIRIPS](https://github.com/KatherineSLuna/MIRIPS).

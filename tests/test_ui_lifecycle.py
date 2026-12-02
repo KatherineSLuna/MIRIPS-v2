@@ -290,6 +290,7 @@ class UIAuditTests(unittest.TestCase):
             save.assert_not_called()
 
     def test_duplicate_pair_screen_shows_both_actual_titles(self):
+        from test_language import assert_english_labels,widget_labels
         from test_workflow import SCOPUS
         path = self.fixture.root / "scopus.csv"
         path.write_text(SCOPUS, encoding="utf-8")
@@ -301,6 +302,20 @@ class UIAuditTests(unittest.TestCase):
         self.assertIn("pilot study", view.candidate["title"])
         self.assertEqual("normal", view.same_button.cget("state"))
         self.assertTrue(any("99000002" in label.cget("text") for label in view.wrap_labels))
+        assert_english_labels(self,view)
+        self.assertIn('FOUND RECORD',widget_labels(view))
+        self.assertIn('Authors',widget_labels(view));self.assertIn('Journal',widget_labels(view))
+        self.assertEqual('Different report · review as new',view.new_button.cget('text'))
+        candidate=dict(view.candidate)
+        for changes,header in (({'library_kind':'HISTORICAL_SCREENING_CORPUS'},'HISTORICAL CORPUS'),
+                               ({'library_kind':'','historical_origin':1},'MIRIPS v1'),
+                               ({'library_kind':'','historical_origin':0},'ANOTHER SEARCH')):
+            view.candidate={**candidate,**changes};view._render();self.app.update()
+            self.assertIn('ALREADY SAVED · '+header,widget_labels(view));assert_english_labels(self,view)
+        view.candidate={**candidate,'doi':'10.9999/fictional.conflicting.identifier'}
+        view.current_record={**view.current_record,'doi':'10.9999/fictional.record.identifier'}
+        view._render();self.app.update()
+        self.assertIn('Different identifiers:',view.count.cget('text'));assert_english_labels(self,view)
         for label in view.wrap_labels:
             # Native Tk wrap length must fit the allocated physical width even
             # when Windows or CTk use a non-100% display scale.
@@ -309,6 +324,27 @@ class UIAuditTests(unittest.TestCase):
         view.filter()
         self.assertIsNone(view.current_record)
         self.assertEqual("disabled", view.same_button.cget("state"))
+        self.assertIn('Reference unavailable',view.candidate_picker.cget('values'))
+        assert_english_labels(self,view)
+
+    def test_article_archive_and_import_headings_are_english(self):
+        from test_language import assert_english_labels,widget_labels
+        self.app.navigate('screening');self.app.update()
+        table,panel=self.app._review_widgets('screening')
+        self.assertEqual(['STATUS','TITLE','YEAR'],[table.tree.heading(k,'text') for k in ('status','title','year')])
+        self.assertIn('ARTICLE',widget_labels(panel));self.assertIn('ARTICLE ABSTRACT',widget_labels(panel))
+        assert_english_labels(self,panel)
+        existing=set(self.app.winfo_children());self.app._open_archived_records()
+        window=next(w for w in self.app.winfo_children() if w not in existing)
+        try:
+            self.app.update();values=widget_labels(window)
+            for label in ('ARTICLE','YEAR','REASON'):self.assertIn(label,values)
+            assert_english_labels(self,window)
+        finally:window.destroy()
+        self.app.navigate('sources');self.app.update()
+        values=widget_labels(self.app)
+        for label in ('DATABASE','ORIGIN','RECORDS','DATE'):self.assertIn(label,values)
+        assert_english_labels(self,self.app)
 
 
 if __name__ == "__main__":

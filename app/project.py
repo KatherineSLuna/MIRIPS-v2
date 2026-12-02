@@ -22,6 +22,21 @@ from .selection import SelectionProject, TRACKING_FIELDS
 
 SCHEMA_VERSION = "9"
 
+# English public names; byte-identical aliases preserve existing integrations.
+LEGACY_EXPORT_FILENAMES = {
+    "historical_index_read_only.csv": "indice_historico_solo_lectura.csv",
+    "new_records.csv": "registros_nuevos.csv",
+    "duplicates_and_resolutions.csv": "duplicados_y_resoluciones.csv",
+    "title_abstract_decisions.csv": "decisiones_titulo_resumen.csv",
+    "full_text_tracking.csv": "seguimiento_textos_completos.csv",
+    "full_text_decisions.csv": "decisiones_texto_completo.csv",
+    "newly_included_reports.csv": "nuevos_incluidos_finales.csv",
+    "audit_activity.csv": "actividad_auditoria.csv",
+    "search_provenance.csv": "proveniencia_busquedas.csv",
+    "prisma_summary.json": "resumen_prisma.json",
+    "README.txt": "LEEME.txt",
+}
+
 MANUAL_SCREENING_EXCLUSION_REASONS = {
     "NON_ORIGINAL", "REVIEW_METAANALYSIS", "CONFERENCE_ABSTRACT_ONLY",
     "NON_HUMAN", "NON_GASTRIC_CANCER", "NON_MIRNA", "NON_BLOOD_MATRIX",
@@ -1465,42 +1480,42 @@ class ReviewProject(SelectionProject, CorpusProject):
         destination.mkdir(parents=True, exist_ok=True)
         files: list[Path] = []
         exports = {
-            "indice_historico_solo_lectura.csv": (
+            "historical_index_read_only.csv": (
                 "SELECT record_id,title,authors,year,journal,doi,pmid,publication_types,url,"
                 "historical_status,rescue_suggested,fulltext_status,fulltext_source,fulltext_notes "
                 "FROM historical_records ORDER BY title",
                 None,
             ),
-            "registros_nuevos.csv": ("SELECT * FROM records ORDER BY title", None),
-            "duplicados_y_resoluciones.csv": (
+            "new_records.csv": ("SELECT * FROM records ORDER BY title", None),
+            "duplicates_and_resolutions.csv": (
                 "SELECT record_id,title,doi,pmid,source_databases,historical_status,original_mirips_evidence,original_evidence_ids,corpus_match_ids,corpus_match_basis,duplicate_status,matched_historical_id,duplicate_basis,duplicate_resolution,duplicate_comment,duplicate_of_id FROM records WHERE duplicate_basis != '' ORDER BY title",
                 None,
             ),
-            "decisiones_titulo_resumen.csv": (
+            "title_abstract_decisions.csv": (
                 "SELECT record_id,title,doi,pmid,source_databases,screening_status,exclusion_reason,screening_comment,screening_reviewer,screening_date FROM records WHERE screening_status != '' ORDER BY screening_order",
                 None,
             ),
-            "seguimiento_textos_completos.csv": (
+            "full_text_tracking.csv": (
                 "SELECT record_id,title,doi,pmid,0 AS historical_origin,fulltext_status,fulltext_path,fulltext_source,fulltext_notes,fulltext_date "
                 "FROM records WHERE fulltext_status != 'NOT_TRACKED' UNION ALL "
                 "SELECT record_id,title,doi,pmid,1 AS historical_origin,fulltext_status,fulltext_path,fulltext_source,fulltext_notes,fulltext_date "
                 "FROM historical_records WHERE fulltext_status != 'NOT_TRACKED' ORDER BY title",
                 None,
             ),
-            "decisiones_texto_completo.csv": (
+            "full_text_decisions.csv": (
                 "SELECT record_id,title,doi,pmid,0 AS historical_origin,final_status,final_exclusion_reason,final_comment,final_reviewer,final_date FROM records WHERE final_status != '' ORDER BY title",
                 None,
             ),
-            "nuevos_incluidos_finales.csv": (
+            "newly_included_reports.csv": (
                 "SELECT record_id,title,abstract,authors,year,journal,doi,pmid,publication_types,url,source_databases,final_status,final_comment FROM records WHERE "
                 + new_evidence_sql() + " AND final_status = 'INCLUDE' ORDER BY title",
                 None,
             ),
-            "actividad_auditoria.csv": (
+            "audit_activity.csv": (
                 "SELECT activity_id,event_type,record_id,detail,created_at FROM activity ORDER BY activity_id",
                 None,
             ),
-            "proveniencia_busquedas.csv": (
+            "search_provenance.csv": (
                 "SELECT * FROM imports ORDER BY import_id",
                 None,
             ),
@@ -1526,18 +1541,24 @@ class ReviewProject(SelectionProject, CorpusProject):
             "frozen_historical_policy": "PROJECT_SCOPED_NO_LEGACY_CORPUS" if self.is_generic else "KNOWN_MIRIPS_V1_EVIDENCE_142_READ_ONLY",
             "counts": self.dashboard_stats(),
         }
-        summary_path = destination / "resumen_prisma.json"
+        summary_path = destination / "prisma_summary.json"
         summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         files.append(summary_path)
-        readme = destination / "LEEME.txt"
+        readme = destination / "README.txt"
         readme.write_text(
             "MIRIPS export\nHistorical decisions are retained.\n"
             "Archived records and duplicate links remain traceable.\n"
-            "Original file names are retained for compatibility.\n"
-            "Project records and decisions only; no biomarker scoring or prioritization.\n",
+            "English file names are primary. Historical file names are identical compatibility copies, not additional records.\n"
+            "Project records and decisions only; no biomarker scoring or prioritisation.\n\n"
+            "English file name -> historical compatibility name\n"
+            + "".join(f"{english} -> {legacy}\n" for english, legacy in LEGACY_EXPORT_FILENAMES.items()),
             encoding="utf-8",
         )
         files.append(readme)
+        for english, legacy in LEGACY_EXPORT_FILENAMES.items():
+            alias = destination / legacy
+            alias.write_bytes((destination / english).read_bytes())
+            files.append(alias)
         files.extend(export_legacy_data(self, destination))
         self.log("PROJECT_EXPORTED", str(destination))
         return files

@@ -1,19 +1,20 @@
 {
-  "software_version": "2.2.0",
+  "software_version": "2.2.1",
   "date": "2026-12-02",
-  "status": "READY_FOR_REVIEW_NOT_PUBLISHED",
-  "base_public_commit": "d126445152f83549902ca1238ddc8e63c25a86a7",
-  "review_branch": "refactor/screening-only-2026-12-02",
-  "scope": "Topic-neutral systematic-review search, records management and human screening only; no scoring or biomarker prioritization.",
+  "status": "VERIFIED_READY_FOR_AUTHORISED_PUBLICATION",
+  "reviewed_screening_only_base": "0f4dc2d63567b7b8f017fcdf855286e52ff436b1",
+  "previous_public_main": "d126445152f83549902ca1238ddc8e63c25a86a7",
+  "public_file_count": 80,
+  "scope": "Editorial British English labels, errors and report; English export names with exact historical aliases. No redesign or scoring.",
   "tests": {
-    "run": 152,
-    "passed": 151,
+    "run": 159,
+    "passed": 158,
     "skipped": 1,
     "failures_and_errors": 0,
     "details": {
-      "screening_only_review_final": {
-        "label": "screening_only_review_final",
-        "tests_run": 137,
+      "british_english_verified": {
+        "label": "british_english_verified",
+        "tests_run": 144,
         "failures": 0,
         "errors": 0,
         "skipped": 1,
@@ -27,10 +28,10 @@
             "Windows DPAPI is required"
           ]
         ],
-        "log_sha256": "154420bda5046c9b4bf06d174aae1c03f8c452c815dce9a8fddc804d86e61403"
+        "log_sha256": "7ce7428cfe3b67e107518dafce69b61f5743d09a35565e861f7107c10c707a9f"
       },
-      "screening_only_review_pages": {
-        "label": "screening_only_review_pages",
+      "british_english_pages": {
+        "label": "british_english_pages",
         "tests_run": 15,
         "failures": 0,
         "errors": 0,
@@ -40,186 +41,42 @@
         "successful": true,
         "failed_test_ids": [],
         "skip_reasons": [],
-        "log_sha256": "0190359d610dbf229faf726b3308a652e3472ac675d485ed1b0e35b98af284e3"
+        "log_sha256": "0dab3615b2a8b9090951f2869bf67d4e8cb3f292a124a432c724d388fc7a4825"
       }
     }
   },
-  "retrieval_regression_repeats": {
-    "success": true,
-    "runs": [
-      {
-        "repeat": 1,
-        "exit_code": 0,
-        "seconds": 1.532,
-        "log": "retrieval_repeat_1.log"
-      },
-      {
-        "repeat": 2,
-        "exit_code": 0,
-        "seconds": 1.506,
-        "log": "retrieval_repeat_2.log"
-      },
-      {
-        "repeat": 3,
-        "exit_code": 0,
-        "seconds": 1.987,
-        "log": "retrieval_repeat_3.log"
-      }
-    ],
-    "context": "One earlier combined development run timed out while a separate UI process was stuck. The final serial suite and these isolated repeats are retained; no timing threshold was relaxed."
-  },
+  "language_checks": [
+    "Static UI-literal and raised-error regression guard, with positive and negative controls.",
+    "Real widget checks include article headings, duplicate origins/conflicting identifiers, archived records and imported searches.",
+    "Generated phase-zero report: English text, unchanged count semantics.",
+    "Eleven English/historical export pairs: byte-identical, including an empty project.",
+    "Original reason dictionary digest unchanged; literal Spanish historical reason preserved through export and backup restore."
+  ],
   "checks": {
+    "non_text_logic_differences": [],
+    "style_asset_differences": [],
     "original_source_differences": [],
-    "protected_engine_and_assets_differences": [],
-    "approved_design_differences": [],
+    "protected_scientific_differences": [],
     "forbidden_data_files": [],
     "secret_scan_candidates": [],
     "syntax_errors": [],
-    "removed_module_imports": []
+    "scoring_imports": []
   },
+  "literal_only_modules_checked": 11,
+  "unchanged_style_asset_files_checked": 7,
   "original_source_files_checked": 119,
-  "protected_engine_and_assets_files_checked": 60,
-  "approved_design_files_checked": 9,
-  "removed_files_preserved_in_external_code_archive": [
-    {
-      "path": "app/analysis_pipeline.py",
-      "sha256": "02910972d76adef8416b5af20d276ef91821423f9e6a4fe7cf2bb5c2056805ad"
-    },
-    {
-      "path": "app/evidence.py",
-      "sha256": "641bfafecda0c0cf6216fb4f2f00865967454b68f6fe1a16a86d7d138b05b704"
-    },
-    {
-      "path": "app/evidence_ui.py",
-      "sha256": "36ac922a23d18f4da9a9473511a8fa641dbad094b2b6e684a16f3e9e0b835d50"
-    },
-    {
-      "path": "app/extended_core/__init__.py",
-      "sha256": "ed9f00bfee5c66ecfc2fffbd35580365ae790b8534a7f14c48ca0c0e130a72d6"
-    },
-    {
-      "path": "app/extended_core/audit.py",
-      "sha256": "f0a7c0365c55d7a2d554d33c0ba65c0a663f54f4aef7699a9f767afd33fc861c"
-    },
-    {
-      "path": "app/extended_core/geographic_robustness.py",
-      "sha256": "5fd81f05ce35abfdafe229a2a8c7e4c6abf809cd64c477541af33cecec5c8056"
-    },
-    {
-      "path": "app/extended_core/manuscript_outputs.py",
-      "sha256": "8545c55336b9336576d0da51f513edecbe35c306aea080aa48dfb514281bc420"
-    },
-    {
-      "path": "app/extended_core/publication_sensitivity.py",
-      "sha256": "c7f4436a7e1dd86c74f3113a11579adad6e6f115dac41503efb8eb7d29fae994"
-    },
-    {
-      "path": "app/global_staging.py",
-      "sha256": "23cda72416df8c2cdd224ee05cf0016cea5f0f32fc596d1f8b7bb75e9fe11209"
-    },
-    {
-      "path": "app/identity_reconciliation.py",
-      "sha256": "f67d2546181abd3a7ef926b76ad52dbe765b64006b11d6a7d7b8149011c9ad8f"
-    },
-    {
-      "path": "app/mirips_core/LICENSE",
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-    },
-    {
-      "path": "app/mirips_core/__init__.py",
-      "sha256": "8544c4c2cb705915427e0e8d12ffe978dda912651cc184fda14ef617dda18a4b"
-    },
-    {
-      "path": "app/mirips_core/clinical_integration.py",
-      "sha256": "5a05ed72bf90d0eab6df6dc0971fb162f9a8501e79068fb4171fbd370044ad27"
-    },
-    {
-      "path": "app/mirips_core/geographic_robustness.py",
-      "sha256": "31e5641250aba95958a73905b4cd1e85e58dc5ed99f8226278ed6d740bd5d01a"
-    },
-    {
-      "path": "app/mirips_core/io.py",
-      "sha256": "7a60ea012f2241d70014b2911cad68185c711cdac0796c9ae0911c06fc6c56e2"
-    },
-    {
-      "path": "app/mirips_core/lopo.py",
-      "sha256": "0f13f96c605cab7e9c142ba98d840d23526b470448d1f7aba375476427572479"
-    },
-    {
-      "path": "app/mirips_core/manuscript_outputs.py",
-      "sha256": "877079d712efbffc4d3e836e89e73cd5cdd59040dfe8ecab6b0a269e8c98b795"
-    },
-    {
-      "path": "app/mirips_core/publication_sensitivity.py",
-      "sha256": "13d2f6ad259fee9db331cc59b086350954d47b825688511ce58a1e84b0d2a435"
-    },
-    {
-      "path": "app/mirips_core/reference.py",
-      "sha256": "f4630fe9b4d5f82c0ef022121b2e0407c9d7359ac2b2627bc7ae2d1707cdd161"
-    },
-    {
-      "path": "app/mirips_core/scoring_v1.py",
-      "sha256": "94251b6b171c101ffb9b17727bd28fd89e39eadeb215959fb4dab9274e598bf4"
-    },
-    {
-      "path": "app/mirips_core/xlsx_read.py",
-      "sha256": "3b039336bbeed0e93894e7d6a3c092db8cc3d57546fc39a43fab38d2025cda48"
-    },
-    {
-      "path": "app/results.py",
-      "sha256": "69f8ff471c14ff9c60f52797b2af83f6d0a6e6aedd63bb0e3e28e21e8998410b"
-    },
-    {
-      "path": "app/results_ui.py",
-      "sha256": "885aa2ac491d7c602d2a046e46b9eb438c5c5baa754a461a65d237cafd0b76d2"
-    },
-    {
-      "path": "app/review_queues.py",
-      "sha256": "37b1b5f7182a8d7c33b6fb3f33a0af7809fefa27521ea33531f3b09ca8e69deb"
-    },
-    {
-      "path": "assets/scoring_v1/LICENSE_MIRIPS.txt",
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-    },
-    {
-      "path": "docs/historical_screening.md",
-      "sha256": "101f09b31f0233a84ac4320fc0dd7b398db13f3fd285eda8a8f83c17ba673352"
-    },
-    {
-      "path": "docs/scoring_boundary.md",
-      "sha256": "25b6b505ea6c25020c852c6d63c7317a18b2fa5667655a74b9cbe970be102b82"
-    },
-    {
-      "path": "tests/test_analysis.py",
-      "sha256": "d86de35ccc9f2d618eb82c8803593216fa7923ffd799436e15afb864b624824e"
-    },
-    {
-      "path": "tests/test_global_staging.py",
-      "sha256": "ff09234e8be540d7641ad76b5cd4cc630897c1930a5e113c062455eb36b72a6a"
-    },
-    {
-      "path": "tests/test_identity_reconciliation.py",
-      "sha256": "c5f0d1227660098e28b79baeb025febdb7d6209a0535fb502c76fc8285401d42"
-    },
-    {
-      "path": "tools/audit_checks.py",
-      "sha256": "9eb87ffe878a1980a28e26a1b358ff21359b03baf6f40bfb830fe5bdb197eb58"
-    },
-    {
-      "path": "tools/check_review_readonly.py",
-      "sha256": "a4e4e58d32cfd6a34ce832b6910f1293a453ac2a02b3c52a2512933645a9010f"
-    }
-  ],
-  "baseline_code_archive_sha256": "acefc4119c5629d86da0836463a45c8f0d61a3130e6dff9409918fc60bacda01",
-  "normal_startup": "No project or fictional records loaded automatically.",
-  "demonstration": "Explicit separate fictional project; five operational chart views; online searches disabled.",
-  "compatibility": "Legacy tables and outputs kept opaque; synthetic reopening/export/backup preservation checks pass; no scientific recalculation.",
+  "protected_scientific_files_checked": 60,
+  "export_sql_unchanged": true,
+  "non_export_project_functions_unchanged": true,
+  "database_schema_version": "9",
+  "compatibility": "Identifiers, columns, stored reasons, internal working paths and historical export aliases are preserved; existing files are not renamed in place.",
+  "normal_startup": "Clean; demonstration requires an explicit separate fictional project.",
+  "scientific_boundary": "No scoring, rankings, PRISMA, QUADAS-3, frozen analyses, official results or original research code modified.",
   "limitations": [
-    "One Windows DPAPI test skipped on macOS.",
-    "No live institutional API entitlement or Windows package execution was tested.",
-    "Secret scanning is heuristic, not a universal guarantee.",
-    "Prior Git commits remain historical provenance; removal concerns the current application tree, not history."
+    "Windows DPAPI is skipped on macOS; Windows CI status is recorded separately after publication.",
+    "No live institutional bibliographic API entitlement or Windows packaging run was performed locally.",
+    "The language guard is targeted, not a guarantee for arbitrary user content, native OS dialogs or provider messages.",
+    "Secret scanning is heuristic, not a universal guarantee."
   ],
-  "scientific_boundary": "Original research source and protected scientific assets are byte-identical; no scoring, PRISMA, QUADAS-3, human events or official results were changed.",
-  "publication": "Review only. No push, PR, remote branch or main update."
+  "publication": "Expressly authorised after verification; normal fast-forward only, no history rewriting. Published SHA is verified separately after push."
 }

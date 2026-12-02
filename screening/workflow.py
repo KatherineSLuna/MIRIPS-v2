@@ -153,38 +153,38 @@ def _report_markdown(
     historical_sha256: str,
 ) -> str:
     lines = [
-        "# MIRIPS — informe de fase cero bibliográfica",
+        "# MIRIPS — phase-zero bibliographic report",
         "",
-        "Este informe mide registros bibliográficos; no ejecuta ni recalcula MIRIPS.",
+        "This report counts bibliographic records; it does not perform scientific scoring or recalculate MIRIPS.",
         "",
-        "## Registros recuperados por fuente",
+        "## Records retrieved by source",
         "",
     ]
     for source in sorted(source_counts):
         lines.append(f"- {source}: {source_counts[source]}")
     lines.extend(
         [
-            f"- TOTAL BRUTO: {summary['total_raw']}",
+            f"- RAW TOTAL: {summary['total_raw']}",
             "",
-            "## Deduplicación y destino",
+            "## Deduplication and disposition",
             "",
-            f"- Duplicados confirmados entre bases: {summary['duplicates_between_databases']}",
-            f"- Duplicados confirmados dentro de una misma exportación/base: {summary['duplicates_within_database']}",
-            f"- Identidades únicas tras deduplicación nueva: {summary['unique_after_new_source_deduplication']}",
-            f"- Coincidencias confirmadas con los {historical_count} históricos: {summary[ALREADY_SCREENED]}",
-            f"- Posibles duplicados que requieren revisión humana: {summary[POSSIBLE_DUPLICATE]}",
-            f"- Registros realmente nuevos: {summary[NEW_RECORD]}",
-            f"- Registros enviados a screening: {summary['sent_to_screening']}",
+            f"- Confirmed duplicates between databases: {summary['duplicates_between_databases']}",
+            f"- Confirmed duplicates within the same export/database: {summary['duplicates_within_database']}",
+            f"- Unique identities after deduplication of new sources: {summary['unique_after_new_source_deduplication']}",
+            f"- Confirmed matches to the {historical_count} historical records: {summary[ALREADY_SCREENED]}",
+            f"- Possible duplicates requiring human review: {summary[POSSIBLE_DUPLICATE]}",
+            f"- Genuinely new records: {summary[NEW_RECORD]}",
+            f"- Records sent to screening: {summary['sent_to_screening']}",
             "",
-            "`ALREADY_SCREENED` significa únicamente que el registro ya fue procesado. No representa una decisión INCLUDE o EXCLUDE.",
+            "`ALREADY_SCREENED` means only that the record has already been processed. It does not represent an INCLUDE or EXCLUDE decision.",
             "",
-            "`POSSIBLE_DUPLICATE` queda fuera de la cola hasta adjudicación humana. No se elimina ni se fusiona automáticamente.",
+            "`POSSIBLE_DUPLICATE` remains outside the queue pending human adjudication. It is not deleted or merged automatically.",
             "",
-            "## Corpus histórico utilizado en modo de solo lectura",
+            "## Historical corpus used in read-only mode",
             "",
-            f"- Registros: {historical_count}",
+            f"- Records: {historical_count}",
             f"- SHA-256: `{historical_sha256}`",
-            "- El contenido del corpus histórico no se copió a este informe ni al repositorio.",
+            "- The historical corpus content was not copied into this report or the repository.",
             "",
         ]
     )
@@ -207,7 +207,7 @@ def run_phase_zero(
     existing = [output_dir / name for name in OUTPUT_NAMES if (output_dir / name).exists()]
     if existing and not overwrite:
         raise FileExistsError(
-            "Ya existen salidas de fase cero: " + ", ".join(path.name for path in existing)
+            "Phase-zero outputs already exist: " + ", ".join(path.name for path in existing)
         )
 
     historical_path = historical_path.expanduser().resolve()

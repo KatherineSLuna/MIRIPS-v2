@@ -150,5 +150,5 @@ class SelectionProject:
 
     def set_eligibility_criteria(self, text):
         self.set_meta('eligibility_criteria', text.strip())
-        self.log('PROJECT_CRITERIA_CHANGED', 'Criterios configurados por el investigador; decisiones anteriores no modificadas.')
+        self.log('PROJECT_CRITERIA_CHANGED', 'Investigator-defined criteria; previous decisions unchanged.')
 

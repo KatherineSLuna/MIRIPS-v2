@@ -222,9 +222,9 @@ class RecordTable(SurfaceCard):
             style="MIRIPS.Treeview",
             selectmode="browse",
         )
-        self.tree.heading("status", text="ESTADO")
-        self.tree.heading("title", text="TÍTULO")
-        self.tree.heading("year", text="AÑO")
+        self.tree.heading("status", text="STATUS")
+        self.tree.heading("title", text="TITLE")
+        self.tree.heading("year", text="YEAR")
         self.tree.column("status", width=94, minwidth=82, stretch=False)
         self.tree.column("title", width=220, minwidth=130, stretch=True)
         self.tree.column("year", width=50, minwidth=46, stretch=False, anchor="center")
@@ -306,7 +306,7 @@ class ArticlePanel(SurfaceCard):
         top.grid_columnconfigure(0, weight=1)
         self.eyebrow = ctk.CTkLabel(
             top,
-            text="ARTÍCULO",
+            text="ARTICLE",
             text_color=COLORS["muted"],
             font=font(10, "bold"),
             anchor="w",
@@ -351,7 +351,7 @@ class ArticlePanel(SurfaceCard):
         self.bind("<Configure>", self._wrap_reading_text, add="+")
         ctk.CTkLabel(
             self,
-            text="RESUMEN DEL ARTÍCULO",
+            text="ARTICLE ABSTRACT",
             text_color=COLORS["muted"],
             font=font(10, "bold"),
             anchor="w",

@@ -1,5 +1,13 @@
 # Development changelog
 
+## 2.2.1 — British English editorial correction, 2026-12-02
+
+- Translate remaining article, duplicate-comparison, archive and import headings; retain layout, colours, IBM Plex Sans and all screening behaviour.
+- Translate the phase-zero bibliographic report and application-authored error messages into English.
+- Add English primary export filenames with byte-identical historical-name copies for compatibility; retain database schemas, internal paths and saved decisions.
+- Add language regression checks, rendered-widget coverage, report checks and historical-reason/export compatibility tests.
+- Keep original reasons literal, generic project criteria configurable and the application separate from all scientific scoring and frozen research data.
+
 ## 2.2.0 — screening-only update prepared for review, 2026-12-02
 
 - Retire calculation engines, biomarker extraction, ranking and topic-specific prescreening utilities from the current application tree.

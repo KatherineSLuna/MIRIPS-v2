@@ -1,7 +1,7 @@
 # Attribution and provenance
 
 Eduardo Villanueva (**Lalitotaquitoo**) developed the original application during
-his social service. The investigator authorized modification and publication.
+his social service. The investigator authorised modification and publication.
 His contribution remains acknowledged; this repository does not claim exclusive
 authorship of the MIRIPS scientific method.
 

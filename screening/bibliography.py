@@ -118,7 +118,7 @@ def read_text(path: Path) -> str:
             return raw.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise UnicodeError(f"No se pudo decodificar {path.name} como UTF-8 o CP1252")
+    raise UnicodeError(f"Could not decode {path.name} as UTF-8 or CP1252")
 
 
 @dataclass(frozen=True)
@@ -510,7 +510,7 @@ def _bib_entries(text: str) -> list[tuple[str, str]]:
                     depth -= 1
             cursor += 1
         if depth:
-            raise ValueError("Entrada BibTeX sin cierre")
+            raise ValueError("Unclosed BibTeX entry")
         entries.append((entry_type, text[start : cursor - 1]))
         position = cursor
     return entries
@@ -591,7 +591,7 @@ def detect_format(path: Path, requested: str | None = None) -> str:
         normalized = requested.casefold().lstrip(".")
         if normalized in {"csv", "tsv", "ris", "bib", "bibtex", "nbib"}:
             return "bibtex" if normalized in {"bib", "bibtex"} else normalized
-        raise ValueError(f"Formato no compatible: {requested}")
+        raise ValueError(f"Unsupported format: {requested}")
     suffix = path.suffix.casefold()
     if suffix in {".csv", ".tsv", ".ris", ".nbib", ".bib", ".bibtex"}:
         return {
@@ -633,7 +633,7 @@ def load_records(
     elif file_format == "bibtex":
         records = parse_bibtex(path, source_database, retrieval_date)
     else:  # pragma: no cover - protected by detect_format
-        raise ValueError(f"Formato no compatible: {file_format}")
+        raise ValueError(f"Unsupported format: {file_format}")
     if not records and not allow_empty:
         raise ValueError(f"{path.name}: contains no bibliographic records")
     empty = [record.input_order for record in records if not record.title and not (record.pmid or record.doi)]

@@ -982,7 +982,7 @@ def _search_wos(
     progress: ProgressCallback,
 ) -> tuple[list[dict[str, str]], int, str]:
     if not credentials.wos_api_key.strip():
-        raise ApiSearchError("Web of Science requiere una clave con acceso a la API Expanded.")
+        raise ApiSearchError("Web of Science requires a key with access to the Expanded API.")
     endpoint = "https://wos-api.clarivate.com/api/wos"
     headers = {"Accept": "application/json", "X-ApiKey": credentials.wos_api_key.strip()}
     rows: list[dict[str, str]] = []

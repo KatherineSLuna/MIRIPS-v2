@@ -70,7 +70,7 @@ class CorpusProject:
         config = self.get_meta("original_evidence_config")
         if not config:
             raise ValueError(
-                "Select the authorized ORIGINAL_MIRIPS_EVIDENCE CSV once "
+                "Select the authorised ORIGINAL_MIRIPS_EVIDENCE CSV once "
                 "(142 publications)."
             )
         config = json.loads(config)
@@ -139,7 +139,7 @@ class CorpusProject:
         records, stats = load_screening_corpus(Path(path), spec)
         evidence = self._evidence_records()
         if spec == AUTHORIZED_CORPUS and len(evidence) != 142:
-            raise ValueError("The exact authorized legacy library of 142 MIRIPS publications is required; it cannot be substituted or reconstructed.")
+            raise ValueError("The exact authorised legacy library of 142 MIRIPS publications is required; it cannot be substituted or reconstructed.")
         corpus_index, evidence_index = build_historical_index(records), build_historical_index(evidence)
         report = audit_libraries(evidence, records)
         from .project import now_iso

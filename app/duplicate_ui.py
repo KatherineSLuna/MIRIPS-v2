@@ -46,7 +46,7 @@ class DuplicateReview(ctk.CTkFrame):
         actions.grid_columnconfigure((0, 1), weight=1)
         self.same_button = quiet_button(actions, 'Same report', lambda: self.resolve("EXISTING"))
         self.same_button.grid(row=0, column=0, sticky="ew", padx=(0, 6))
-        self.new_button = primary_button(actions, "Es distinto · revisar como nuevo", lambda: self.resolve("TREAT_AS_NEW"))
+        self.new_button = primary_button(actions, "Different report · review as new", lambda: self.resolve("TREAT_AS_NEW"))
         self.new_button.grid(row=0, column=1, sticky="ew", padx=(6, 0))
         self._fill_picker()
 
@@ -82,8 +82,8 @@ class DuplicateReview(ctk.CTkFrame):
         else:
             self.picker.set("No matches for that filter")
         self.candidates = self.project.duplicate_candidates(str(self.current_record["record_id"])) if self.current_record else []
-        self.candidate_labels = {f"Comparar con {i + 1}/{len(self.candidates)} · {str(r['title'])[:100]}": r for i, r in enumerate(self.candidates)}
-        self.candidate_picker.configure(values=list(self.candidate_labels) or ["Referencia no disponible"])
+        self.candidate_labels = {f"Compare with {i + 1}/{len(self.candidates)} · {str(r['title'])[:100]}": r for i, r in enumerate(self.candidates)}
+        self.candidate_picker.configure(values=list(self.candidate_labels) or ["Reference unavailable"])
         if len(self.candidates) > 1:
             self.candidate_picker.grid()
         else:
@@ -106,14 +106,14 @@ class DuplicateReview(ctk.CTkFrame):
         if record and candidate:
             similarity = SequenceMatcher(None, normalize_text(record.get("title", "")), normalize_text(candidate.get("title", "")), autojunk=False).ratio()
             conflicts = [label for key, label in (("pmid", "PMID"), ("doi", "DOI")) if record.get(key) and candidate.get(key) and str(record[key]).casefold() != str(candidate[key]).casefold()]
-            message = "Identificadores diferentes: " + ", ".join(conflicts) if conflicts else f"Title similarity: {similarity:.0%} · Check before deciding."
+            message = "Different identifiers: " + ", ".join(conflicts) if conflicts else f"Title similarity: {similarity:.0%} · Check before deciding."
         else:
             message = 'No reference available; no duplicate confirmed automatically.'
         self.count.configure(text=f"{self.index + 1 if record else 0} of {len(self.filtered)} · {message}")
-        headers = ("REGISTRO ENCONTRADO", "YA GUARDADO · " + ("CORPUS HISTÓRICO" if candidate.get("library_kind") == "HISTORICAL_SCREENING_CORPUS" else "MIRIPS v1" if candidate.get("historical_origin") else "OTRA BÚSQUEDA"))
+        headers = ("FOUND RECORD", "ALREADY SAVED · " + ("HISTORICAL CORPUS" if candidate.get("library_kind") == "HISTORICAL_SCREENING_CORPUS" else "MIRIPS v1" if candidate.get("historical_origin") else "ANOTHER SEARCH"))
         for column, text in enumerate(headers):
             ctk.CTkLabel(self.comparison, text=text, font=font(12, "bold"), text_color=COLORS["teal"], anchor="w").grid(row=0, column=column, sticky="ew", padx=16, pady=16)
-        fields = [("title", 'Title'), ("year", 'Year'), ("pmid", "PMID"), ("doi", "DOI"), ("authors", "Autores"), ("journal", "Revista"), ("source_databases", "Fuentes"), ("historical_status", 'Historical relationship'), ("original_mirips_evidence", "Evidencia individual MIRIPS v1"), ("decision_display", 'Saved decision'), ("abstract", 'Abstract')]
+        fields = [("title", 'Title'), ("year", 'Year'), ("pmid", "PMID"), ("doi", "DOI"), ("authors", "Authors"), ("journal", "Journal"), ("source_databases", "Sources"), ("historical_status", 'Historical relationship'), ("original_mirips_evidence", "Individual MIRIPS v1 evidence"), ("decision_display", 'Saved decision'), ("abstract", 'Abstract')]
         for index, (key, label) in enumerate(fields, 1):
             for column, value in enumerate((record, candidate)):
                 if key == "decision_display":

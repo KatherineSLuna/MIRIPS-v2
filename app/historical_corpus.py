@@ -59,7 +59,7 @@ def load_screening_corpus(path: Path, spec: CorpusSpec = AUTHORIZED_CORPUS):
             or stats["pmids_present"] != spec.records
             or stats["unique_dois"] != spec.unique_dois or len(dois) != spec.unique_dois
             or stats["titles_present"] != spec.records):
-        raise ValueError("The corpus does not match the authorized counts and identifiers.")
+        raise ValueError("The corpus does not match the authorised counts and identifiers.")
     # Verify again after parsing: never trust an index from a changing source.
     if sha256_file(path) != spec.sha256:
         raise ValueError('Changed during read.')

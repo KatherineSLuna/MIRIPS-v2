@@ -535,7 +535,7 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, StatisticsWork, Backgr
             list_card.grid_columnconfigure(0, weight=1)
             ctk.CTkLabel(list_card, text='IMPORTED SEARCHES', font=font(10, "bold"), text_color=COLORS["muted"], anchor="w").grid(row=0, column=0, sticky="ew", padx=18, pady=(16, 8))
             tree = ttk.Treeview(list_card, columns=("source", "method", "count", "date"), show="headings", height=min(6, len(rows)), style="MIRIPS.Treeview")
-            for column, label, width in (("source", "BASE", 210), ("method", "ORIGEN", 110), ("count", "REGISTROS", 100), ("date", "FECHA", 120)):
+            for column, label, width in (("source", "DATABASE", 210), ("method", "ORIGIN", 110), ("count", "RECORDS", 100), ("date", "DATE", 120)):
                 tree.heading(column, text=label)
                 tree.column(column, width=width, stretch=column == "source")
             for row in rows:
@@ -1634,14 +1634,14 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, StatisticsWork, Backgr
         if not panel.current_record:
             return
         if not messagebox.askyesno(
-            "Archivar registro nuevo",
+            "Archive new record",
             "Remove from queue, retaining the database and audit. Continue?",
         ):
             return
         try:
             self.project.archive_new_record(
                 str(panel.current_record["record_id"]),
-                "Archivado manualmente desde el cribado",
+                "Manually archived during screening",
             )
             self.navigate("screening")
         except Exception as error:
@@ -1671,9 +1671,9 @@ class MIRIPSApp(Workspace, ProjectWork, ReviewNavigation, StatisticsWork, Backgr
             selectmode="browse",
         )
         for column, label, width in (
-            ("title", "ARTÍCULO", 390),
-            ("year", "AÑO", 70),
-            ("reason", "MOTIVO", 220),
+            ("title", "ARTICLE", 390),
+            ("year", "YEAR", 70),
+            ("reason", "REASON", 220),
         ):
             tree.heading(column, text=label)
             tree.column(column, width=width, stretch=column in {"title", "reason"})

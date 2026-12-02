@@ -67,7 +67,7 @@ def register_fonts() -> bool:
                 if not fc.FcConfigAppFontAddFile(config, os.fsencode(p)):
                     raise OSError('Fontconfig registration failed.')
         else:
-            raise OSError('Registro local de fuentes no implementado en este sistema.')
+            raise OSError('Local font registration is not implemented on this system.')
         _registered = True
         return True
     except (OSError, AttributeError) as error:
