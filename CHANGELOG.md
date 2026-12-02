@@ -6,6 +6,7 @@
 - Translate the phase-zero bibliographic report and application-authored error messages into English.
 - Add English primary export filenames with byte-identical historical-name copies for compatibility; retain database schemas, internal paths and saved decisions.
 - Add language regression checks, rendered-widget coverage, report checks and historical-reason/export compatibility tests.
+- Read UTF-8 test inputs explicitly and compare decoded JSON paths correctly on Windows; no application behaviour changes.
 - Keep original reasons literal, generic project criteria configurable and the application separate from all scientific scoring and frozen research data.
 
 ## 2.2.0 — screening-only update prepared for review, 2026-12-02

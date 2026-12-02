@@ -352,7 +352,7 @@ class CorpusTests(unittest.TestCase):
         loaded, reopened_stats = reopened.verified_original_evidence()
         self.assertEqual(['99000001'], [record.normalized_pmid for record in loaded])
         self.assertEqual(1, reopened_stats['records'])
-        self.assertIn(str(self.original.resolve()), reopened.get_meta('original_evidence_config'))
+        self.assertEqual(str(self.original.resolve()), json.loads(reopened.get_meta('original_evidence_config'))['path'])
 
     def test_original_evidence_missing_or_changed_requests_reselection(self):
         project = ReviewProject.create(self.root/'missing-evidence-review', 'Missing evidence')

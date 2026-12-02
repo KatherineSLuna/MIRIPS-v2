@@ -3,7 +3,7 @@
   "date": "2026-12-02",
   "status": "VERIFIED_READY_FOR_AUTHORISED_PUBLICATION",
   "reviewed_screening_only_base": "0f4dc2d63567b7b8f017fcdf855286e52ff436b1",
-  "previous_public_main": "d126445152f83549902ca1238ddc8e63c25a86a7",
+  "previous_public_main": "bc0d1940d38e1ed27a1d28f31aea70d9217efe8d",
   "public_file_count": 80,
   "scope": "Editorial British English labels, errors and report; English export names with exact historical aliases. No redesign or scoring.",
   "tests": {
@@ -12,8 +12,8 @@
     "skipped": 1,
     "failures_and_errors": 0,
     "details": {
-      "british_english_verified": {
-        "label": "british_english_verified",
+      "british_english_windows_portable": {
+        "label": "british_english_windows_portable",
         "tests_run": 144,
         "failures": 0,
         "errors": 0,
@@ -28,10 +28,10 @@
             "Windows DPAPI is required"
           ]
         ],
-        "log_sha256": "7ce7428cfe3b67e107518dafce69b61f5743d09a35565e861f7107c10c707a9f"
+        "log_sha256": "9e047d144d63b7e588f1d1de12979584f2eca85c2525f43cd3657d8626aef2b0"
       },
-      "british_english_pages": {
-        "label": "british_english_pages",
+      "british_english_windows_pages": {
+        "label": "british_english_windows_pages",
         "tests_run": 15,
         "failures": 0,
         "errors": 0,
@@ -41,7 +41,7 @@
         "successful": true,
         "failed_test_ids": [],
         "skip_reasons": [],
-        "log_sha256": "0dab3615b2a8b9090951f2869bf67d4e8cb3f292a124a432c724d388fc7a4825"
+        "log_sha256": "ea459a33d072712af4549963d47c581fec476e7425c759cfdadc60d72bb7cddc"
       }
     }
   },
@@ -71,6 +71,12 @@
   "database_schema_version": "9",
   "compatibility": "Identifiers, columns, stored reasons, internal working paths and historical export aliases are preserved; existing files are not renamed in place.",
   "normal_startup": "Clean; demonstration requires an explicit separate fictional project.",
+  "windows_ci_follow_up": {
+    "initial_run": "https://github.com/KatherineSLuna/MIRIPS-v2/actions/runs/46934756762",
+    "initial_result": "Two test portability issues: implicit CP1252 decoding of UTF-8 source and comparison of an unparsed JSON path.",
+    "correction": "Tests use explicit UTF-8 and compare the decoded JSON path. No application or scientific behaviour changed.",
+    "final_result": "Verified separately against the published follow-up commit."
+  },
   "scientific_boundary": "No scoring, rankings, PRISMA, QUADAS-3, frozen analyses, official results or original research code modified.",
   "limitations": [
     "Windows DPAPI is skipped on macOS; Windows CI status is recorded separately after publication.",

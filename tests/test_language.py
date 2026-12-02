@@ -44,13 +44,13 @@ class LanguageTests(unittest.TestCase):
 
     def test_ui_literals_and_application_errors_are_english(self):
         for filename in UI_FILES:
-            tree=ast.parse((ROOT/'app'/filename).read_text())
+            tree=ast.parse((ROOT/'app'/filename).read_text(encoding='utf-8'))
             for node in ast.walk(tree):
                 if isinstance(node,ast.Constant) and isinstance(node.value,str):
                     self.assertIsNone(SPANISH.search(node.value),(filename,node.lineno,node.value))
                     self.assertIsNone(US_SPELLING.search(node.value),(filename,node.lineno,node.value))
         for path in sorted([*(ROOT/'app').glob('*.py'),*(ROOT/'screening').glob('*.py')]):
-            for node in ast.walk(ast.parse(path.read_text())):
+            for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
                 if isinstance(node,ast.Raise):
                     for part in ast.walk(node):
                         if isinstance(part,ast.Constant) and isinstance(part.value,str):
@@ -66,10 +66,10 @@ class LanguageTests(unittest.TestCase):
     def test_generated_bibliographic_report_is_english_with_identical_counts(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);history=root/'historical.csv';source=root/'new.csv';out=root/'out'
-            history.write_text('PMID,Title,Authors,Year\n99000001,Fictional education comparison,Example A,2025\n')
-            source.write_text('PMID,Title,Authors,Year\n99000001,Fictional education comparison,Example A,2025\n99000002,Fictional teaching policy,Example B,2026\n')
+            history.write_text('PMID,Title,Authors,Year\n99000001,Fictional education comparison,Example A,2025\n',encoding='utf-8')
+            source.write_text('PMID,Title,Authors,Year\n99000001,Fictional education comparison,Example A,2025\n99000002,Fictional teaching policy,Example B,2026\n',encoding='utf-8')
             summary=run_phase_zero(historical_path=history,inputs=[InputFile('PubMed',source)],output_dir=out,expected_historical_count=1)
-            text=(out/'phase_zero_report.md').read_text()
+            text=(out/'phase_zero_report.md').read_text(encoding='utf-8')
             self.assertIsNone(SPANISH.search(text),text)
             for phrase in ('phase-zero bibliographic report','Records retrieved by source','RAW TOTAL: 2',
                            'Confirmed matches to the 1 historical records: 1','Genuinely new records: 1',
@@ -82,7 +82,7 @@ class LanguageTests(unittest.TestCase):
     def test_export_names_are_english_and_historical_copies_are_identical(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);p=ReviewProject.create(root/'project','Fictional education review')
-            source=root/'source.csv';source.write_text('Title,Authors\nFictional learning outcome comparison,Example A\n')
+            source=root/'source.csv';source.write_text('Title,Authors\nFictional learning outcome comparison,Example A\n',encoding='utf-8')
             p.append_search_batch(*p.prepare_corpus_sources([SourceSpec('Other',source)]))
             rid=p.list_records('screening')[0]['record_id']
             literal='Motivo histórico: población no pertinente; mantener sin traducción.'
@@ -99,7 +99,7 @@ class LanguageTests(unittest.TestCase):
                 rows=list(csv.DictReader(handle))
             self.assertEqual(literal,rows[0]['exclusion_reason'])
             self.assertEqual(rid,rows[0]['record_id'])
-            self.assertIn('identical compatibility copies',(out/'README.txt').read_text())
+            self.assertIn('identical compatibility copies',(out/'README.txt').read_text(encoding='utf-8'))
             self.assertEqual(before,p.get_record(rid));self.assertEqual(events,p.selection_history())
             restored=restore_review(p.backup(),root/'restored')
             self.assertEqual(literal,restored.get_record(rid)['exclusion_reason'])
